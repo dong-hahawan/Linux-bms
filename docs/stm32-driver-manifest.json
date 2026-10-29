@@ -1,0 +1,410 @@
+{
+  "Firmware": "STM32Cube FW_F4 V1.28.3",
+  "PackageCommit": "94cae6e83f00e276a11957e7833c01ac3d0bd7af",
+  "HALCommit": "b6f0ed3829f3829eb358a2e7417d80bba1a42db7",
+  "CMSISDeviceCommit": "3c77349ce04c8af401454cc51f85ea9a50e34fc1",
+  "Sources": [
+    {
+      "Archive": "STM32CubeF4-v1.28.3.zip",
+      "Files": 37568,
+      "SHA256": "fbfd18be307bd992d79a10b6ba387011b2dfc022b205b73413ee75c0575ddec3"
+    },
+    {
+      "Archive": "stm32f4xx_hal_driver-b6f0ed3829f3829eb358a2e7417d80bba1a42db7.zip",
+      "Files": 209,
+      "SHA256": "db48e624fd80cc87d1ac4c2797c3e8dbba87710297c39e99e9b6db6005d4d181"
+    },
+    {
+      "Archive": "cmsis_device_f4-3c77349ce04c8af401454cc51f85ea9a50e34fc1.zip",
+      "Files": 152,
+      "SHA256": "a6d6001845f236d17dc5aa721a0e8a1bc011739a055095a40f37164e8e71ce79"
+    }
+  ],
+  "Files": [
+    {
+      "Path": "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f401xc.h",
+      "Bytes": 644272,
+      "SHA256": "95973f02f75e1332038aab85ca92c112b28170c7e16a1adfc2ec53c2da81ddd7"
+    },
+    {
+      "Path": "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f4xx.h",
+      "Bytes": 11928,
+      "SHA256": "a19edea6b2f4df2ab3c567782c4d313a52319c4303bd56ad7dd1d0e077014657"
+    },
+    {
+      "Path": "Drivers/CMSIS/Device/ST/STM32F4xx/Include/system_stm32f4xx.h",
+      "Bytes": 2214,
+      "SHA256": "02c067d5a135f540c03215dc834b1e60a97bbd4e55bfd3994b0c82a15ea3012a"
+    },
+    {
+      "Path": "Drivers/CMSIS/Device/ST/STM32F4xx/LICENSE.md",
+      "Bytes": 9757,
+      "SHA256": "dadb755f51d36614173b28c5790cb4a991e8f4cc822e5b634fd66a4f4145824d"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cachel1_armv7.h",
+      "Bytes": 12087,
+      "SHA256": "2e336a64f60a9c0eaf5a08e2c4845d94da86c3fd84d219d0d0c9f530e63bc9c3"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_armcc.h",
+      "Bytes": 27999,
+      "SHA256": "5bc0d7ed8e36e9bcb868c4042fff350c702eca305df4162fb00384789e35ee1c"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_armclang.h",
+      "Bytes": 48417,
+      "SHA256": "d5da2b48204f0d0cf1ff38ffccb527e5706cd0a091ff0a331eb41d6596c33fe5"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_armclang_ltm.h",
+      "Bytes": 56021,
+      "SHA256": "3e8ffb284f4f155de3ea93841cca853b41d5e812b53e52c64c3d4a67b7f1ec7c"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_compiler.h",
+      "Bytes": 9481,
+      "SHA256": "b51963d271c1571ca3463654c76aa7ea50c4eac5d0a2710df10414ac64d9e0f8"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_gcc.h",
+      "Bytes": 63374,
+      "SHA256": "43bfd1fe69fbbc2ca70aaf7d43cc3e20f16e0c7f66e1bdef9b51af6dc14b2617"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_iccarm.h",
+      "Bytes": 29069,
+      "SHA256": "2d255c8429e507e52cb603f2970bed4cc4a6cdcc3eb7fc7997385abad7364837"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/cmsis_version.h",
+      "Bytes": 1680,
+      "SHA256": "184c19fd3ee73632edf35a0b4d49cd48be75fbf49e6ccb19d9db05fa83bea4b3"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_armv81mml.h",
+      "Bytes": 276640,
+      "SHA256": "a40954bccbf202bd65ee721ea688122561e005c9f9f9d18e082280c5b897d0e4"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_armv8mbl.h",
+      "Bytes": 115004,
+      "SHA256": "458b1e6788079ded52adc7d06383701c865ca97b67c5e7a0a44884194f91a842"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_armv8mml.h",
+      "Bytes": 183191,
+      "SHA256": "5a68204fa31cda7d04d41c9ceaf3f4b1217908f59366f757ee778181c7cc8cb9"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm0.h",
+      "Bytes": 41643,
+      "SHA256": "ac13cb645f108666a0e57c93467872660d6bc860a839f840dc870b7a5863b4bf"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm0plus.h",
+      "Bytes": 49877,
+      "SHA256": "a09fa9c6b8b21d1920bce15b98aa56182b027e9278cca0b154812bac2aea3cfa"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm1.h",
+      "Bytes": 42626,
+      "SHA256": "944bf0c4f940eef30a632cd99d5dcfe8270e8a8431eb98c0f081bcf4f61f728e"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm23.h",
+      "Bytes": 121556,
+      "SHA256": "77822e9738885394ec52fca6f617452b823a0b55e2664ee225e65576cf0e8f2d"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm3.h",
+      "Bytes": 109529,
+      "SHA256": "c9937781259a8897adf514445441c68570087d6a72a558d8a4afe75cdb62dbd2"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm33.h",
+      "Bytes": 189524,
+      "SHA256": "225c47c36230edaa314f1e7a45b38279f6ab4d58faeb132226db35f7007d58aa"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm35p.h",
+      "Bytes": 189539,
+      "SHA256": "206b427589981b78169c1d9b73e898e4e8de4efbd76fd0c2df7df81d645b9fa2"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm4.h",
+      "Bytes": 120975,
+      "SHA256": "f5b63d52dd1557b15ca414cb59c264f595a7b5669db2a5878dffe22f4caedc8c"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm55.h",
+      "Bytes": 317450,
+      "SHA256": "5707f716cf03f7e80151108ae94601fcfdf362dd2d830876040213318f6dee3a"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm7.h",
+      "Bytes": 138948,
+      "SHA256": "e974d0a91752487d0154457cd422c37667328e9ddb7ba4fa2fed479a63577f63"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_cm85.h",
+      "Bytes": 308328,
+      "SHA256": "75bc123889f0f5ca33c4d16b6cbdd580a3572663c899fadb2c8e28f6a5e6fead"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_sc000.h",
+      "Bytes": 46562,
+      "SHA256": "c81377a69a4ea8ecaead42194f2ce8ab59bd4ee7bd638e423f5b1f5ec283d154"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_sc300.h",
+      "Bytes": 108524,
+      "SHA256": "73dd461c12c7d3a693840df3084fd8f85122095c6f21fa3d779b0f3eceaebad5"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/core_starmc1.h",
+      "Bytes": 193055,
+      "SHA256": "92d8661f2947d00da91653d04794cde0593fdaafb3438842a0477775716aafc5"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/mpu_armv7.h",
+      "Bytes": 11731,
+      "SHA256": "29206b52ee02290ed6f5a5415ebd4187de802cf176d9b3cb844390d8e5571372"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/mpu_armv8.h",
+      "Bytes": 11370,
+      "SHA256": "2c7d22a344cedcc1e35380d1f76f0e6c55da5e3101e6a41fd85497d1841fe8c9"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/pac_armv81.h",
+      "Bytes": 6062,
+      "SHA256": "d76f5cc0c59a59e035115f700b8e8d95b7b98ecb99a2924e885f82a94903d984"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/pmu_armv8.h",
+      "Bytes": 22786,
+      "SHA256": "cea8c105c5f41ba831fe4d9e8e39758068cd4c414383348dc2835d6be447cca0"
+    },
+    {
+      "Path": "Drivers/CMSIS/Include/tz_context.h",
+      "Bytes": 2687,
+      "SHA256": "45565c8cb04c653aabaf3cceddfc848b6a0de28c20d4f7e3d475a992c7eee788"
+    },
+    {
+      "Path": "Drivers/CMSIS/LICENSE.txt",
+      "Bytes": 11357,
+      "SHA256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/Legacy/stm32_hal_legacy.h",
+      "Bytes": 240833,
+      "SHA256": "8c2d2feb90e8ed88fe5756f3f1616a2b67aa1cd0858da8b130ed69607688c8c0"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h",
+      "Bytes": 12683,
+      "SHA256": "6942f40453fee331e026179cfac4c0f24ffe6313fedcb68af9c3382f702dbaf5"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_cortex.h",
+      "Bytes": 17098,
+      "SHA256": "d96dba22903abda49d66cad29ac0c49357e6a27cf9cb03dfd8c6db71b61a7fca"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h",
+      "Bytes": 7563,
+      "SHA256": "c8eb3f7b393f8c5a0c32e16ccfa101c83ddb59e96bd42239b8a5c5d4da83e97f"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h",
+      "Bytes": 37869,
+      "SHA256": "71c38dfd65c5415b388375147e5317c7ac018b39893d6fd0ac1c897f4313329c"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma_ex.h",
+      "Bytes": 2651,
+      "SHA256": "3ee15423d73ac394de39e7b65821775966389b13749ff0849894548ab6968676"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_exti.h",
+      "Bytes": 14833,
+      "SHA256": "61e8f76bdb45dedf38fef592504e10418ca410952c7a209cd271b45ac835833a"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash.h",
+      "Bytes": 14303,
+      "SHA256": "10be06c6e06fcf4eb11e236641948aed861898fea235c606ae221fa72bc46638"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ex.h",
+      "Bytes": 64011,
+      "SHA256": "7c206f5dbed3c147a6f090ab808933132a1b06b8339623ad7174fd0a222e981c"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_flash_ramfunc.h",
+      "Bytes": 2206,
+      "SHA256": "f18a6eabc99f56483566f9231ca33c780afa98bc93929e60bb419b5e544eee2a"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h",
+      "Bytes": 13687,
+      "SHA256": "0b40fc83363b64d3c7396a202be7a914ceaa7735ab0fa81d566ed320102b23fb"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio_ex.h",
+      "Bytes": 81141,
+      "SHA256": "4091beefc5bf8b250f376d400f43ca028ef7378e1c7ba5c9eb5de64ec74231c0"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr.h",
+      "Bytes": 14456,
+      "SHA256": "d6f6abc4af3d5a1ca59d886f5a9154e44f257a43af77c7f18173f160825ed6b5"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_pwr_ex.h",
+      "Bytes": 15884,
+      "SHA256": "1794b88c5e080858c0205a2e94340c0250ac9171b3a3f01cad6d050005a1b09d"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h",
+      "Bytes": 73468,
+      "SHA256": "eb6911d964b1cf8a83993b19c8feb9845e8793d7c0e5d643390b53207c8b078e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h",
+      "Bytes": 436806,
+      "SHA256": "49f0c8068524e1de248738530cff3bbe630dc4784b6e8b5568fbc7e1a154f772"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h",
+      "Bytes": 45527,
+      "SHA256": "42528bc9caa6e2fe96b7e6d7b3fcdf35d8d85ae38d33195a233e18a072f157a1"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_bus.h",
+      "Bytes": 99874,
+      "SHA256": "95a518139f74d14a4477519b5172675347990e9fa637bd3948c69bd475bd7c88"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_cortex.h",
+      "Bytes": 24301,
+      "SHA256": "d8b268ca207e51864d1a71ce14fff316c57d09e62a04d0c28310b4a1008e6f17"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_dma.h",
+      "Bytes": 106997,
+      "SHA256": "39e89050700e16304e04643e29c162b6aaa9f3bfe53880cd78c255ce46104e82"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_exti.h",
+      "Bytes": 34065,
+      "SHA256": "6da580d41ebdcfd7349e29666a2e561c8e2c2e01f6e7ef29dfec6ebf6ae237df"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_gpio.h",
+      "Bytes": 37445,
+      "SHA256": "e46857f5f9a5f5a2d13ca2d6925dc9e66dfa7fc56a2cc72e54b891bdb88e2f16"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_pwr.h",
+      "Bytes": 31539,
+      "SHA256": "229af558bfeef8bb88d2224277b083c3b927c5c2612991fdeba00dad56255abc"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_rcc.h",
+      "Bytes": 341256,
+      "SHA256": "605960f2e8e57a702b912475f9c154bb58711b58c8f2ff27dd4e75b5d767dc4e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_system.h",
+      "Bytes": 70672,
+      "SHA256": "d634a419a55e99b4a641fecc055e1f602d8a418bd7d822cf2f812a0965ac9a3e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_usart.h",
+      "Bytes": 97617,
+      "SHA256": "982c4448c49ddc7c6c71bd788e5354f05e96aca5e98edd0626f8ffcaefc65e79"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_utils.h",
+      "Bytes": 10642,
+      "SHA256": "535cb625cfcd461d6054549bf04d25ef939ec5754f77731a5f9fd92728280ded"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/LICENSE.md",
+      "Bytes": 1485,
+      "SHA256": "376c82bcef0be563bf59b93d05cfdd4b6295e4660b55b31dd8a883bf1d6637f7"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c",
+      "Bytes": 19188,
+      "SHA256": "97e715cda2a34bd564b59ce4ba9b16bd29651f8f229161105aaec666d76ea91a"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c",
+      "Bytes": 19368,
+      "SHA256": "9aaa0f19137d700616bec01a5a806786c24e3f3386120365c5d2addaa4055505"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c",
+      "Bytes": 39525,
+      "SHA256": "a345a1b1fe0221c827d5ad21d5a0f5387296bc2c075e06e5b8539c23da5678e4"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma_ex.c",
+      "Bytes": 10274,
+      "SHA256": "90cafb5a5b17a46b478770ef4abdc9a641cb395419abbb80f288138a63d44582"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_exti.c",
+      "Bytes": 15072,
+      "SHA256": "f56651f86e5d89e8bba3bcb331353e00f291db15c902927a205d81bbe8951e6d"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c",
+      "Bytes": 24084,
+      "SHA256": "8bf12eeb6e6cfc12a17587ed6d761724e0835a4a3dc0f6b14a8d1ca068bcb55b"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c",
+      "Bytes": 49826,
+      "SHA256": "51a70deb9b19dd43f6f202430fae052f2deb26c39232c09c79230c8d8a61f773"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ramfunc.c",
+      "Bytes": 5965,
+      "SHA256": "d3b426e8cb9d617f9064d2b0cea2a1d02b7bb6a74cba3f094779d6e922e477e3"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c",
+      "Bytes": 18844,
+      "SHA256": "408908b15477b6ce2b0b9703caabcb053293d98f2f109d6e6940e076a6a3902b"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr.c",
+      "Bytes": 21984,
+      "SHA256": "d779468a95df34421bf6c8417136a79aa910753381a644afa9ed10b185ae18b5"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pwr_ex.c",
+      "Bytes": 22773,
+      "SHA256": "4409dddc0d2019f918d0ddebecf659f06d4de3f9aa28566621a16ea47203331f"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc.c",
+      "Bytes": 42493,
+      "SHA256": "f3ac468e2f415adb74281107c0dec1448008950b64a7bb11c14cbe3ee1a936de"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c",
+      "Bytes": 156313,
+      "SHA256": "526324811fa113c3eadfa84cd24ea5e607ad8e8bf003a2085456c04b734ca25e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c",
+      "Bytes": 136921,
+      "SHA256": "a74ed3a9a13a4fcbaada9e6f88f7d4fcabe2a75852a6ce4c09f8d4314a2e851a"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "Core/Inc/gpio.h": "8e70c8ca62ae41518daa97a5bb5ea7572cf3d80757dfc6cb7d712d2977c7b5d1",
+  "Core/Inc/main.h": "f94212d520cbbd905a734709fe0bd2850dbaaafed43c3964bfc0c599c84c9fc6",
+  "Core/Inc/stm32f4xx_hal_conf.h": "37aae5906fe5b2f58047879823801449330671929b10d5adc922ed291a200d9c",
+  "Core/Inc/stm32f4xx_it.h": "e0e4a17d2adf55e558ba97bc9cf96b5839efa024a0f9900afabaffd3e25c5848",
+  "Core/Inc/usart.h": "bc978dd16f2d2a253b56792dc1e059d86252526bf1720b93ec9932497c1afebc",
+  "Core/Src/gpio.c": "c8280d3de9300e30b8a396b7bdffa53ce96716a3176bed891a74a55b8a14edc2",
+  "Core/Src/main.c": "d086deeacfe56507313448ab3202defa712e0441016623b3851d6d88f12101e2",
+  "Core/Src/stm32f4xx_hal_msp.c": "13430fe7fd43c76976982661e8f7eb7f5a456430b667ec7c04bbc4fa78dc2529",
+  "Core/Src/stm32f4xx_it.c": "d73ad1af2e3bc7cb22b4ae0f72f48c1de372e5e7cbd6af935bfabf22d4babb2d",
+  "Core/Src/system_stm32f4xx.c": "a31929eab936ac98db060c18917118acf79dc96e1f03ed4b57d614535dd06d70",
+  "Core/Src/usart.c": "f396a2ddc3085b38df644728a889591c299587aa896e4cb8ce9333aa2c36b5c0"
+}

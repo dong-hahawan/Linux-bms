@@ -1,0 +1,16 @@
+{
+  "MCU": "STM32F401RCT6",
+  "LinuxSoC": "i.MX6ULL",
+  "CubeMXExecutableVersion": "6.18.1-RC2",
+  "CubeMXIOCVersion": "6.18.1",
+  "CubeMXDatabase": "DB.6.0.181",
+  "CubeMXSHA256": "db4ca49eea336b819eede7f2a1cea19fff65f2f435aee35efc54ce856b6fae01",
+  "CubeF4Version": "1.28.3",
+  "HALVersion": "1.8.5",
+  "ARMCompilerVersion": "6.16",
+  "uVisionVersion": "5.34",
+  "HostGCCVersion": "8.1.0",
+  "PythonTested": "3.14.2",
+  "PythonMinimum": "3.10",
+  "OtherComputerVerified": false
+}

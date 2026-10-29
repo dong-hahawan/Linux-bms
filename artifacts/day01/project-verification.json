@@ -1,0 +1,11 @@
+{
+  "SingleMCUProject": true,
+  "SingleMCUMain": true,
+  "KeilSources": 22,
+  "ProjectRelativePaths": true,
+  "CopiedDriverFiles": 77,
+  "GeneratedSkeletons": 11,
+  "IOCConfiguration": "passed",
+  "HardwareValidation": "not_run",
+  "LinuxModuleBuild": "not_run"
+}

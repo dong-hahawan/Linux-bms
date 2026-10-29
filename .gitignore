@@ -1,0 +1,21 @@
+# 仅忽略可再生构建/下载缓存；保留有意义的日志、CSV 与波形证据。
+build/
+.build-tools/
+backups/
+__pycache__/
+*.pyc
+outputs/
+tests/bms_app/*.exe
+tests/bms_app/*.o
+firmware/stm32_bms/MDK-ARM/stm32_bms/
+firmware/stm32_bms/MDK-ARM/Objects/
+firmware/stm32_bms/MDK-ARM/Listings/
+firmware/stm32_bms/MDK-ARM/*.lst
+firmware/stm32_bms/MDK-ARM/RTE/
+firmware/stm32_bms/MDK-ARM/DebugConfig/
+firmware/stm32_bms/MXTmpFiles/
+firmware/stm32_bms/.mxproject
+*.uvoptx
+*.c_save
+*.h_save
+*.uvguix.*

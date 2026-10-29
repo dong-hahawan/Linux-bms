@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# 交给目标内核的 Kbuild：将同名 C 文件编译、链接为 day01_hello.ko。
+obj-m := day01_hello.o

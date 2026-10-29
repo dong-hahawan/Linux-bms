@@ -1,0 +1,8 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+Makefile text eol=lf
+Kbuild text eol=lf
+# 保留原厂复制文件的原始字节，避免双机换行转换破坏来源摘要。
+firmware/stm32_bms/Drivers/** -text
+firmware/stm32_bms/MDK-ARM/startup_stm32f401xc.s -text
