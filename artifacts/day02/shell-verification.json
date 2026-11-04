@@ -1,0 +1,7 @@
+{
+  "ShellSyntax": "passed (3 scripts)",
+  "ShellHelp": "passed (3 scripts)",
+  "Day02InvalidArguments": "passed (4 cases)",
+  "ActualLinuxModuleBuild": "not_run",
+  "ActualModuleLoadUnload": "not_run"
+}

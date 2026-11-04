@@ -148,7 +148,7 @@ def main() -> int:
         raise RuntimeError("同配置再生成出现骨架变化：" + ", ".join(changed))
     keil_path = PROJECT / "MDK-ARM/stm32_bms.uvprojx"
     raw_keil = keil_path.read_text(encoding="utf-8-sig")
-    preserved_by_cube = "bms_app.c" in raw_keil and "App" in raw_keil
+    preserved_by_cube = all(path.name in raw_keil for path in (PROJECT / "App/Src").glob("*.c"))
     integrate_keil()
     portable_ioc()
     report = {"CubeMXExecuted": True, "UserBlocksChecked": checked,

@@ -181,6 +181,8 @@ def integrate_keil() -> None:
     app_include = "..\\App\\Inc"
     if app_include.lower() not in [item.lower() for item in includes]:
         includes.append(app_include)
+    # Keil/CubeMX 可能混用斜线；规范后去重，保留用户增加的其他路径。
+    includes = list(dict.fromkeys(item.replace("/", "\\") for item in includes))
     set_text(controls, "IncludePath", ";".join(includes))
     groups = target.find("Groups")
     if groups is None:

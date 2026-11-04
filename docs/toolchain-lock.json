@@ -9,6 +9,7 @@
   "HALVersion": "1.8.5",
   "ARMCompilerVersion": "6.16",
   "uVisionVersion": "5.34",
+  "KeilDevicePackRequested": "Keil.STM32F4xx_DFP.3.1.1",
   "HostGCCVersion": "8.1.0",
   "PythonTested": "3.14.2",
   "PythonMinimum": "3.10",

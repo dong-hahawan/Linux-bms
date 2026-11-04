@@ -11,7 +11,7 @@
 
 GitHub 的 CubeF4 ZIP 不包含子模块实体；本次按官方仓库引用补齐上述生成所需子模块，未将旧参考工程的精选依赖当成完整 CubeF4 包。未使用受限中间件。
 
-精确下载位置、压缩包摘要和项目中每个 Drivers 文件的摘要保存在 stm32-driver-manifest.json；所有 Drivers 文件已逐项与该官方源码核对。当前复制并核验 77 个驱动/许可文件。
+精确下载位置、压缩包摘要和项目中每个 Drivers 文件的摘要保存在 stm32-driver-manifest.json；所有 Drivers 文件已逐项与该官方源码核对。Day 02 增加 ADC，当前复制并核验 82 个驱动/许可文件，软件包版本不变。
 
 许可证保留在：
 - firmware/stm32_bms/LICENSE.md：CubeF4 组件许可索引。

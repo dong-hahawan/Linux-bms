@@ -1,5 +1,7 @@
 # Day 01｜直接使用同一个主工程
 
+> 本页记录 Day 01 历史步骤，原始代码见 Git 标签 day01-cubemx-baseline。当前 checkout 为 Day 02，请使用 day02-guide.md；构建入口已统一为 tools/build.py，输出 build/current。
+
 ## 1. 今天使用的入口
 
 - CubeMX：firmware/stm32_bms/stm32_bms.ioc。

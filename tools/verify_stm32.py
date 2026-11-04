@@ -25,7 +25,7 @@ def main() -> int:
     """验证工程契约并输出小型报告。
     参数：无，默认检查当前仓库。
     返回：0 通过；路径、摘要或生成骨架错误时抛出异常并非零退出。
-    限制：不执行 MCU 烧录或 Linux 模块加载；构建由 build_day01.py 负责。
+    限制：不执行 MCU 烧录或 Linux 模块加载；构建由 build.py 负责。
     用法：python tools/verify_stm32.py。
     """
     firmware = ROOT / "firmware"
@@ -43,7 +43,13 @@ def main() -> int:
                 "ProjectManager.FirmwarePackage": "STM32Cube FW_F4 V1.28.3",
                 "USART2.BaudRate": "115200", "PA2.Signal": "USART2_TX",
                 "PA3.Signal": "USART2_RX", "PA13.Signal": "SYS_JTMS-SWDIO",
-                "PA14.Signal": "SYS_JTCK-SWCLK", "RCC.SYSCLKFreq_VALUE": "16000000"}
+                "PA14.Signal": "SYS_JTCK-SWCLK", "RCC.SYSCLKFreq_VALUE": "16000000",
+                "PA0-WKUP.Signal": "ADCx_IN0", "SH.ADCx_IN0.0": "ADC1_IN0,IN0",
+                "ADC1.ClockPrescaler": "ADC_CLOCK_SYNC_PCLK_DIV4",
+                "ADC1.Resolution": "ADC_RESOLUTION_12B", "ADC1.ContinuousConvMode": "DISABLE",
+                "ADC1.ExternalTrigConv": "ADC_SOFTWARE_START",
+                "ADC1.SamplingTime-0\\#ChannelRegularConversion": "ADC_SAMPLETIME_480CYCLES",
+                "ProjectManager.StackSize": "0x1000"}
     for key, value in expected.items():
         if config.get(key) != value:
             raise ValueError(f".ioc 配置异常：{key}={config.get(key)!r}")
@@ -72,6 +78,9 @@ def main() -> int:
             if re.search(r"[A-Za-z]:", raw) or not path.is_dir() or not path.is_relative_to(PROJECT.resolve()):
                 raise ValueError("Keil include 不是项目内相对路径：" + raw)
     manifest = json.loads((ROOT / "docs/stm32-driver-manifest.json").read_text(encoding="utf-8"))
+    actual_drivers = {p.relative_to(PROJECT).as_posix() for p in (PROJECT / "Drivers").rglob("*") if p.is_file()}
+    if actual_drivers != {item["Path"] for item in manifest["Files"]}:
+        raise ValueError("实际 Drivers 文件集合与来源清单不一致")
     for item in manifest["Files"]:
         path = PROJECT / item["Path"]
         if path.stat().st_size != item["Bytes"] or digest(path) != item["SHA256"]:
@@ -87,7 +96,7 @@ def main() -> int:
               "CopiedDriverFiles": len(manifest["Files"]),
               "GeneratedSkeletons": len(skeletons), "IOCConfiguration": "passed",
               "HardwareValidation": "not_run", "LinuxModuleBuild": "not_run"}
-    output = ROOT / "build/day01/project-verification.json"
+    output = ROOT / "build/current/project-verification.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -18,12 +18,14 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "adc.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "bms_app.h"
+#include "bms_adc_port.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,6 +49,11 @@
 /* 主循环独占应用对象；调试器可观察最近一次应用结果。 */
 static bms_app_t g_bms_app;
 static volatile bms_app_result_t g_bms_app_result;
+static bms_measurement_t g_bms_measurement;
+static bms_adc_port_t g_bms_adc_port = {&hadc1, 0U};
+static volatile bms_measure_result_t g_bms_measure_result;
+static uint32_t g_bms_last_report_ms;
+static volatile uint32_t g_bms_report_errors;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -56,13 +63,21 @@ void SystemClock_Config(void);
  * bms_uart_write() - 在有限时间内发送一条应用文本。
  * @context: 已初始化的 UART_HandleTypeDef 指针，不转移所有权。
  * @data: 调用期间有效的只读发送缓冲；本函数不会保留指针。
- * @length: 待发送字节数，范围为 1..BMS_APP_LINE_CAPACITY-1。
+ * @length: 待发送字节数，范围为 1..BMS_MEASUREMENT_LINE_CAPACITY-1。
  * 返回：0 为整条发送成功，-1 为参数错误或 HAL 超时/发送失败。
  * 上下文：主循环，HAL tick 中断必须能够运行；禁止 ISR/关中断区调用。
  * 限制：HAL 失败可能已在线上发送部分字节；每条最多等待约 100 ms。
  * 基本用法：config.write = bms_uart_write; config.context = &huart2。
  */
 static int bms_uart_write(void *context, const uint8_t *data, size_t length);
+/**
+ * bms_report_sample() - 输出最新采集状态，包括失败状态。
+ * 参数：无，从主循环独占的 g_bms_measurement 读取完整状态。
+ * 返回：0 为成功，-1 为格式化或串口发送失败。
+ * 限制：主循环调用，每秒最多一次；文本为诊断格式，不是 SPI 协议。
+ * 基本用法：到达报告周期后调用，失败时计数并等待下个周期。
+ */
+static int bms_report_sample(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -72,12 +87,23 @@ static int bms_uart_write(void *context, const uint8_t *data, size_t length)
   UART_HandleTypeDef *uart = (UART_HandleTypeDef *)context;
 
   if (uart == NULL || data == NULL || length == 0U ||
-      length >= BMS_APP_LINE_CAPACITY)
+      length >= BMS_MEASUREMENT_LINE_CAPACITY)
   {
     return -1;
   }
 
   return HAL_UART_Transmit(uart, data, (uint16_t)length, 100U) == HAL_OK ? 0 : -1;
+}
+
+static int bms_report_sample(void)
+{
+  char line[BMS_MEASUREMENT_LINE_CAPACITY];
+  int length = bms_measurement_format(&g_bms_measurement.latest, line, sizeof line);
+  if (length <= 0)
+  {
+    return -1;
+  }
+  return bms_uart_write(&huart2, (const uint8_t *)line, (size_t)length);
 }
 /* USER CODE END 0 */
 
@@ -111,8 +137,11 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART2_UART_Init();
+  MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
   bms_app_config_t app_config = {bms_uart_write, &huart2, 1000U};
+  /* 3300 mV 是暂定参考，未校准；按实际 VREF+/VDDA 核对后修改。 */
+  bms_measure_config_t measure_config = {bms_adc_read, &g_bms_adc_port, 100U, 5U, 3300U, 0U};
 
   g_bms_app_result = bms_app_init(&g_bms_app, &app_config, HAL_GetTick());
   if (g_bms_app_result == BMS_APP_E_ARGUMENT)
@@ -120,6 +149,12 @@ int main(void)
     Error_Handler();
   }
   /* 启动文本发送失败时对象仍已初始化，后续按周期继续尝试。 */
+  g_bms_measure_result = bms_measurement_init(&g_bms_measurement, &measure_config, HAL_GetTick());
+  if (g_bms_measure_result != BMS_MEASURE_OK)
+  {
+    Error_Handler();
+  }
+  g_bms_last_report_ms = HAL_GetTick() - 1000U;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -129,6 +164,16 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    uint32_t now_ms = HAL_GetTick();
+    g_bms_measure_result = bms_measurement_tick(&g_bms_measurement, now_ms);
+    if ((uint32_t)(now_ms - g_bms_last_report_ms) >= 1000U)
+    {
+      g_bms_last_report_ms = now_ms;
+      if (bms_report_sample() != 0)
+      {
+        ++g_bms_report_errors;
+      }
+    }
     g_bms_app_result = bms_app_tick(&g_bms_app, HAL_GetTick());
     HAL_Delay(1U);
   }
