@@ -1,20 +1,22 @@
-# Linux BMS｜Day 02 电压采集，唯一 CubeMX 主工程
+# Linux BMS｜Day 03 协议 v3，唯一 CubeMX 主工程
 
 **MCU 主工程固定为 firmware/stm32_bms。** Day 01 及后续阶段都在这套工程中增量修改，通过 Git 提交/阶段标签区分。
 
 用户指定 STM32F401RCT6、i.MX6ULL；具体开发板型号、排针、下载器与 Linux 内核仍需实物核对。
 
-当前阶段为 **Day 02 软件构建基线**：在同一个工程增加 ADC1/PA0 采集，保留 UART 心跳。G0、B02 的实机验收尚未完成。Day 01 历史源码使用 Git 标签 day01-cubemx-baseline 查看；不复制第二套 MCU 工程。
+当前阶段为 **Day 03 协议软件基线**：在同一个工程增加 v3 编解码、HELLO/GET_SNAPSHOT/GET_STATUS 服务、会话和过期检查，保留 ADC1/PA0 与 UART 心跳。G0、B02 和 SPI 实机验收尚未完成。历史阶段通过 Git 标签查看；不复制第二套 MCU 工程。
 
 ## 直接打开
 
 - [CubeMX 配置](firmware/stm32_bms/stm32_bms.ioc)
 - [Keil 工程](firmware/stm32_bms/MDK-ARM/stm32_bms.uvprojx)
-- [Day 02 操作说明](docs/day02-guide.md)
+- [Day 03 操作与读代码说明](docs/day03-guide.md)
+- [冻结的协议字节表](docs/spi-protocol-v3.md)
+- [Day 02 采集说明](docs/day02-guide.md)
 - [测量来源、换算和参考电压](docs/measurement.md)
 - [Linux 构建及三次加载/卸载](docs/build-linux.md)
 - [双机开发约定](docs/development-workflow.md)
-- [Day 02 实际验证记录](docs/day02-verification.md)
+- [Day 03 实际验证记录](docs/day03-verification.md)
 
 应用、源文件列表和头文件路径已经集成。打开同一份 Keil 工程即可编译，不需要手动复制参考代码或逐个添加 .c。
 
@@ -48,12 +50,16 @@
 - 每秒输出最新样本的来源、有效位、尝试序号、尝试开始 tick、原始值、估算 mV 和错误码。
 - 参考电压暂按 3300 mV，输出 ref=nominal；失败立即清有效位，绝不把旧值当新样本。
 - 调试器可用 g_bms_adc_port.force_timeout 注入软件超时并检查恢复。
+- v3 固定 128 字节帧，小端编码、CCITT-FALSE CRC、严格长度/保留位/零填充验证。
+- HELLO 非零会话、最新快照和诊断计数；响应匹配区分编号/会话、线上 ERROR 与本地错误。
+- 上电执行独立 RAM 协议自检；尚未启用 SPI/READY。
 - 一个完整 MCU 主工程；Linux 最小外置模块用于独立的平台预检。
 
 预期格式如下；它不是本次实机采集结果：
 
 ~~~
 BMS boot: UART application ready
+BMS protocol v3 selftest OK (RAM only)
 BMS heartbeat seq=1 tick_ms=1000
 BMS heartbeat seq=2 tick_ms=2000
 BMS sample src=adc1_pa0 seq=21 tick_ms=2000 raw=2048 mv=1650 valid=1 rc=0 ref_mv=3300 ref=nominal
@@ -96,21 +102,24 @@ firmware/stm32_bms/
   App/Src/bms_app.c
   App/Inc/bms_measurement.h、bms_adc_port.h
   App/Src/bms_measurement.c、bms_adc_port.c
+  App/Inc/bms_protocol.h、bms_service.h
+  App/Src/bms_protocol.c、bms_service.c
   MDK-ARM/stm32_bms.uvprojx
   MDK-ARM/startup_stm32f401xc.s
 kernel/tutorial/day01_hello/  Linux 最小模块
 tests/bms_app/                同一 App 的 PC 测试
 tests/measurement/            换算、错误、调度和回绕测试
 tests/adc_port/               实际端口代码的假 HAL 测试
+tests/protocol/               独立黄金帧、边界、会话、回绕和匹配测试
 tools/                       构建、真实重生成、集成、校验与打包
 docs/                        版本、接线、流程、来源和证据
-artifacts/day01/、day02/       各阶段小型真实构建/再生成证据
+artifacts/day01/、day02/、day03/  各阶段小型真实构建/再生成证据
 backups/                     旧工程本地备份，不属于有效源码、不进 Git
 ~~~
 
 ## 验证状态
 
-已执行：真实 CubeMX 生成与再生成保留检查、Keil 完整构建、心跳 6 组与采集 5 组测试、ADC 端口 8 种场景、项目路径/库文件校验。详细记录见 docs/day02-verification.md。
+已执行：真实 CubeMX 再生成保留检查、Keil 完整构建、协议 10 组（10 份独立黄金帧、2048 次单比特改变）、心跳 6 组、采集 5 组、ADC 端口 8 种场景，以及项目路径/库文件校验。详细记录见 docs/day03-verification.md。
 
 待实机：MCU 下载/复位与串口输出；i.MX6ULL 内核目录匹配、.ko 编译、加载/卸载。Linux SoC 名称不决定具体 BSP 和工具链，当前没有生成假定通用的 .ko。
 

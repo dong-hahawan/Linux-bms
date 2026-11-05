@@ -1,0 +1,11 @@
+{
+  "CubeMXExecuted": true,
+  "UserBlocksChecked": 107,
+  "AllUserCodePreservedBeforeIntegration": true,
+  "AppFilesPreserved": 10,
+  "GeneratedSkeletonChanged": [],
+  "AppKeilEntryPreservedByCubeMX": true,
+  "KeilIntegrationUpdated": true,
+  "Firmware": "STM32Cube FW_F4 V1.28.3",
+  "HardwareTest": "not_run"
+}

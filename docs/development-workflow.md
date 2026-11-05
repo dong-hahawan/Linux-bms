@@ -33,13 +33,15 @@ CubeF4 本机生成依赖取自 ST 官方 STM32CubeF4 v1.28.3 仓库及对应 HA
 
 ## 当前 Git 状态的边界
 
-Day 01 交付时尚未配置远程地址；2026-11-04 已检测到 origin。本次仅使用本地代码和 Git 记录，没有 fetch/pull/push，不把本地 commit 称作已经上传。后续远程同步由用户执行。
+Day 01 交付时尚未配置远程地址；2026-11-04 已检测到 origin，当日按用户要求只保留本地代码。2026-11-05 的 Day 03 已获得上传授权，按本节下方的新记录执行；旧日期的上传限制不作为本日限制。
 
 2026-11-04：用户要求 Day 02 保留本地，由用户自行上传 GitHub。本次只生成本地代码、验证结果及 Git 阶段记录，没有执行 push。当前构建统一使用 tools/build.py，产物在 build/current；旧 build_day01.py 兼容入口也构建当前 checkout。
 
 阶段标签使用 day01-cubemx-baseline 表示代码生成/构建基线；MCU 烧录/串口和 Linux 模块实机验证仍需单独记录。
 
 Day 02 使用 day02-software-baseline，仅表示软件生成/构建基线，不表示 G0/B02 实机验收通过。
+
+2026-11-05：用户授权 Day 03 上传到现有 GitHub origin/main。本次保留同一工程，阶段标签为 day03-protocol-baseline；以远程分支和标签的最终核对结果确认上传，软件基线不表示 SPI/G0 实机已通过。
 
 ## Git 保存与忽略
 

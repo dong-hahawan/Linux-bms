@@ -78,6 +78,8 @@ int bms_measurement_format(const bms_sample_t *sample, char *buffer, size_t capa
     if (sample == NULL || buffer == NULL || capacity == 0u) {
         return BMS_MEASURE_E_ARGUMENT;
     }
+    /* snprintf 最多写 sizeof(line)-1 个文本字节并补零；返回“本来需要”的长度，
+     * 所以下面仍要判断负值和 >=容量。PRIu32 让 uint32_t 在 PC/ARM 上格式匹配。 */
     length = snprintf(line, sizeof line,
                       "\r\nBMS sample src=%s seq=%" PRIu32 " tick_ms=%" PRIu32
                       " raw=%u mv=%" PRIu32 " valid=%" PRIu32 " rc=%d ref_mv=%" PRIu32
@@ -91,6 +93,7 @@ int bms_measurement_format(const bms_sample_t *sample, char *buffer, size_t capa
         buffer[0] = '\0';
         return BMS_MEASURE_E_BUFFER;
     }
+    /* memcpy 复制已验证长度及结尾零字节；这里两个数组独立，不存在重叠。 */
     (void)memcpy(buffer, line, (size_t)length + 1u);
     return length;
 }

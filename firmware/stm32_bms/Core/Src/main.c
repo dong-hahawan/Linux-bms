@@ -26,6 +26,7 @@
 /* USER CODE BEGIN Includes */
 #include "bms_app.h"
 #include "bms_adc_port.h"
+#include "bms_service.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -54,6 +55,9 @@ static bms_adc_port_t g_bms_adc_port = {&hadc1, 0U};
 static volatile bms_measure_result_t g_bms_measure_result;
 static uint32_t g_bms_last_report_ms;
 static volatile uint32_t g_bms_report_errors;
+/* 真实服务初始化后仍无会话，Day 04 由唯一 SPI 请求路径调用 handle。 */
+static bms_service_t g_bms_service;
+static volatile int g_bms_protocol_result;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -92,6 +96,8 @@ static int bms_uart_write(void *context, const uint8_t *data, size_t length)
     return -1;
   }
 
+  /* HAL_UART_Transmit(handle, bytes, size, timeout_ms)：阻塞发送，100 ms 超时；
+   * HAL_OK 才表示整段完成；长度已限制在 192 内，转 uint16_t 不会截断。 */
   return HAL_UART_Transmit(uart, data, (uint16_t)length, 100U) == HAL_OK ? 0 : -1;
 }
 
@@ -115,7 +121,8 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  /* main(void) 无参数，正常运行不返回；先由下面的 HAL_Init 建立 HAL/SysTick 基础，
+   * 再执行 CubeMX 生成的时钟及 GPIO/UART/ADC 初始化。配置仍由 .ioc 管理。 */
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -155,6 +162,24 @@ int main(void)
     Error_Handler();
   }
   g_bms_last_report_ms = HAL_GetTick() - 1000U;
+  g_bms_protocol_result = bms_service_init(&g_bms_service);
+  if (g_bms_protocol_result == BMS_PROTO_OK)
+  {
+    /* 自检使用独立临时会话，不会给真实服务偷偷建立 HELLO 会话。 */
+    g_bms_protocol_result = bms_service_selftest();
+  }
+  if (g_bms_protocol_result != BMS_PROTO_OK)
+  {
+    Error_Handler();
+  }
+  {
+    static const uint8_t message[] = "\r\nBMS protocol v3 selftest OK (RAM only)\r\n";
+    /* sizeof(message)-1 去掉 C 字符串结尾的零字节，UART 只发送可见文本。 */
+    if (bms_uart_write(&huart2, message, sizeof message - 1U) != 0)
+    {
+      ++g_bms_report_errors;
+    }
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -164,6 +189,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    /* HAL_GetTick 返回启动后的 uint32_t 毫秒数；无符号差值处理一次正常回绕。 */
     uint32_t now_ms = HAL_GetTick();
     g_bms_measure_result = bms_measurement_tick(&g_bms_measurement, now_ms);
     if ((uint32_t)(now_ms - g_bms_last_report_ms) >= 1000U)
@@ -175,6 +201,7 @@ int main(void)
       }
     }
     g_bms_app_result = bms_app_tick(&g_bms_app, HAL_GetTick());
+    /* HAL_Delay 等待至少约 1 ms，依赖 SysTick 中断；不是精确采样定时器。 */
     HAL_Delay(1U);
   }
   /* USER CODE END 3 */

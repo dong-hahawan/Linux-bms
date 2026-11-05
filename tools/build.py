@@ -40,7 +40,11 @@ def host_build(args: argparse.Namespace, output: Path) -> None:
     if not cc:
         raise FileNotFoundError("找不到主机 GCC，请用 --cc 指定。")
     run([cc, "--version"])
+    # 用 Python 标准库独立检查冻结向量，不能让待测 C 实现自行更新预期值。
+    run([sys.executable, str(ROOT / "tests/protocol/reference_vectors.py")])
     suites = [
+        ("protocol", [PROJECT / "App/Src/bms_protocol.c", PROJECT / "App/Src/bms_service.c",
+                      ROOT / "tests/protocol/test_protocol.c"], []),
         ("bms_app", [PROJECT / "App/Src/bms_app.c", ROOT / "tests/bms_app/test_bms_app.c"], []),
         ("measurement", [PROJECT / "App/Src/bms_measurement.c", ROOT / "tests/measurement/test_measurement.c"], []),
         ("adc_port", [PROJECT / "App/Src/bms_adc_port.c", ROOT / "tests/adc_port/test_adc_port.c"],
