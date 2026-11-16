@@ -45,7 +45,11 @@ def host_build(args: argparse.Namespace, output: Path) -> None:
     suites = [
         ("protocol", [PROJECT / "App/Src/bms_protocol.c", PROJECT / "App/Src/bms_service.c",
                       ROOT / "tests/protocol/test_protocol.c"], []),
-        ("bms_app", [PROJECT / "App/Src/bms_app.c", ROOT / "tests/bms_app/test_bms_app.c"], []),
+        ("spi_link", [PROJECT / "App/Src/bms_spi_link.c", PROJECT / "App/Src/bms_runtime.c",
+                      PROJECT / "App/Src/bms_protocol.c", PROJECT / "App/Src/bms_service.c",
+                      PROJECT / "App/Src/bms_measurement.c", PROJECT / "App/Src/bms_adc_port.c",
+                      ROOT / "tests/spi_link/test_spi_link.c"],
+         ["-I", str(ROOT / "tests/spi_link/fake_hal"), "-I", str(ROOT / "tests/adc_port/fake_hal")]),
         ("measurement", [PROJECT / "App/Src/bms_measurement.c", ROOT / "tests/measurement/test_measurement.c"], []),
         ("adc_port", [PROJECT / "App/Src/bms_adc_port.c", ROOT / "tests/adc_port/test_adc_port.c"],
          ["-I", str(ROOT / "tests/adc_port/fake_hal")]),

@@ -13,7 +13,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PREFIX = "Linux_BMS_Day03_CubeMX_Main"
+PREFIX = "Linux_BMS_Day04_CubeMX_Main"
 
 
 def sha256(data: bytes) -> str:
@@ -106,6 +106,9 @@ def main() -> int:
         raise ValueError("Git 中仍含旧参考工程或完整本机依赖")
     for suffix in (".axf", ".hex", ".bin", ".map"):
         files["prebuilt/stm32_bms" + suffix] = (ROOT / "build/current" / ("stm32_bms" + suffix)).read_bytes()
+    host_elf = ROOT / "build/current/spi_probe.arm-linux-musleabihf"
+    if host_elf.is_file():
+        files["prebuilt/spi_probe.arm-linux-musleabihf"] = host_elf.read_bytes()
     image = image_check(files["prebuilt/stm32_bms.bin"],
                         files["prebuilt/stm32_bms.hex"].decode("ascii"),
                         files["prebuilt/stm32_bms.axf"])
@@ -118,7 +121,7 @@ def main() -> int:
         for name, data in sorted(files.items()):
             info = zipfile.ZipInfo(PREFIX + "/" + name)
             info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = ((0o755 if name.endswith(".sh") else 0o644) | 0o100000) << 16
+            info.external_attr = ((0o755 if name.endswith((".sh", ".arm-linux-musleabihf")) else 0o644) | 0o100000) << 16
             package.writestr(info, data)
     with zipfile.ZipFile(destination) as package:
         if package.testzip() is not None:

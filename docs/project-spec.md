@@ -201,7 +201,7 @@ REQ_READY 低电平阶段即使很短，主机也不能依赖“必须观察到�
 
 MCU 响应待取也有期限；超时恢复只能在 NSS 释放等安全条件满足后执行。NSS 持续有效可能无法由 MCU 安全恢复，应有限报错/等待人工恢复，不能假称所有硬件卡死都可自动修复。
 
-STM32F401xD/E 勘误列出从机传输末尾 BSY 可能保持高的限制。应按芯片修订、NSS 和所用 HAL 路径选择结束判据，不能仅无限等待 BSY 清零。[R08]
+STM32F401xB/C 勘误列出从机传输末尾 BSY 可能保持高的限制。应按芯片修订、NSS 和所用 HAL 路径选择结束判据，不能仅无限等待 BSY 清零。[R08]
 
 ## 7. MCU：有限功能、清晰所有权
 
@@ -454,7 +454,7 @@ Linux-bms/
 - [R05 completion](https://docs.kernel.org/scheduler/completion.html)：通知与对象生命周期。
 - [R06 Workqueue](https://docs.kernel.org/core-api/workqueue.html)：执行上下文、取消与再投递。
 - [R07 FreeRTOS queue.h](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/include/queue.h)：队列复制与长度为 1 的覆盖策略。
-- [R08 STM32F401xD/E 勘误 ES0299](https://www.st.com/resource/en/errata_sheet/es0299-stm32f401xd-and-stm32f401xe-device-errata-stmicroelectronics.pdf)：尤其第 2.11.5 节从机 BSY 限制。
+- [R08 STM32F401xB/C 勘误 ES0222](https://www.st.com/resource/en/errata_sheet/es0222-stm32f401xb-and-stm32f401xc-device-errata-stmicroelectronics.pdf)：尤其第 2.11.5 节从机 BSY 限制。
 - [R09 Devres](https://docs.kernel.org/driver-api/driver-model/devres.html)：设备资源回收。
 - [R10 Power Supply ABI](https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-power)：属性单位与电流正负号。
 - [R11 NXP i.MX6ULL 资料](https://www.nxp.com/docs/en/fact-sheet/IMX6ULLFS.pdf)：处理器与接口能力；具体第三方板卡仍需另查原理图和 BSP。
@@ -466,7 +466,7 @@ Linux-bms/
 [R05]: https://docs.kernel.org/scheduler/completion.html
 [R06]: https://docs.kernel.org/core-api/workqueue.html
 [R07]: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/include/queue.h
-[R08]: https://www.st.com/resource/en/errata_sheet/es0299-stm32f401xd-and-stm32f401xe-device-errata-stmicroelectronics.pdf
+[R08]: https://www.st.com/resource/en/errata_sheet/es0222-stm32f401xb-and-stm32f401xc-device-errata-stmicroelectronics.pdf
 [R09]: https://docs.kernel.org/driver-api/driver-model/devres.html
 [R10]: https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-class-power
 [R11]: https://www.nxp.com/docs/en/fact-sheet/IMX6ULLFS.pdf

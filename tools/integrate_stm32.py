@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""将自编应用接入唯一的 CubeMX 主工程；仅修改 USER CODE 和 Keil 扩展配置。"""
+"""同步唯一 CubeMX 主工程的 Keil 文件与相对路径；不注入或改写用户源码。"""
 from __future__ import annotations
 
 import argparse
@@ -11,58 +11,6 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "firmware/stm32_bms"
-
-BLOCKS = {
-    "Includes": '\n#include "bms_app.h"\n',
-    "PV": """
-/* 主循环独占应用对象；调试器可观察最近一次应用结果。 */
-static bms_app_t g_bms_app;
-static volatile bms_app_result_t g_bms_app_result;
-""",
-    "PFP": """
-/**
- * bms_uart_write() - 在有限时间内发送一条应用文本。
- * @context: 已初始化的 UART_HandleTypeDef 指针，不转移所有权。
- * @data: 调用期间有效的只读发送缓冲；本函数不会保留指针。
- * @length: 待发送字节数，范围为 1..BMS_APP_LINE_CAPACITY-1。
- * 返回：0 为整条发送成功，-1 为参数错误或 HAL 超时/发送失败。
- * 上下文：主循环，HAL tick 中断必须能够运行；禁止 ISR/关中断区调用。
- * 限制：HAL 失败可能已在线上发送部分字节；每条最多等待约 100 ms。
- * 基本用法：config.write = bms_uart_write; config.context = &huart2。
- */
-static int bms_uart_write(void *context, const uint8_t *data, size_t length);
-""",
-    "0": """
-static int bms_uart_write(void *context, const uint8_t *data, size_t length)
-{
-  UART_HandleTypeDef *uart = (UART_HandleTypeDef *)context;
-
-  if (uart == NULL || data == NULL || length == 0U ||
-      length >= BMS_APP_LINE_CAPACITY)
-  {
-    return -1;
-  }
-
-  return HAL_UART_Transmit(uart, data, (uint16_t)length, 100U) == HAL_OK ? 0 : -1;
-}
-""",
-    "2": """
-  bms_app_config_t app_config = {bms_uart_write, &huart2, 1000U};
-
-  g_bms_app_result = bms_app_init(&g_bms_app, &app_config, HAL_GetTick());
-  if (g_bms_app_result == BMS_APP_E_ARGUMENT)
-  {
-    Error_Handler();
-  }
-  /* 启动文本发送失败时对象仍已初始化，后续按周期继续尝试。 */
-""",
-    "3": """
-    g_bms_app_result = bms_app_tick(&g_bms_app, HAL_GetTick());
-    HAL_Delay(1U);
-  }
-  """
-}
-
 
 def user_blocks(text: str) -> dict[str, str]:
     """读取 CubeMX 用户区。
@@ -89,34 +37,6 @@ def generated_skeleton(text: str) -> str:
     """
     return re.sub(r"(/\* USER CODE BEGIN (.*?) \*/).*?(/\* USER CODE END \2 \*/)",
                   r"\1\3", text, flags=re.S)
-
-
-def install_application() -> None:
-    """首次将应用接入已有 CubeMX main.c。
-    参数：无，使用固定主工程路径。
-    返回：无；用户区有未识别内容或缺失标记时抛出异常。
-    限制：不是生成器，不创建 main/时钟/GPIO；仅操作现有 USER CODE。
-    用法：python tools/integrate_stm32.py --install-user-code。
-    """
-    path = PROJECT / "Core/Src/main.c"
-    before = path.read_text(encoding="utf-8-sig")
-    after = before
-    existing = user_blocks(before)
-    for label, replacement in BLOCKS.items():
-        if label not in existing:
-            raise ValueError(f"CubeMX main.c 缺少用户区：{label}")
-        body = existing[label]
-        original_while_end = label == "3" and body.strip() == "}"
-        if body.strip() and body.strip() != replacement.strip() and not original_while_end:
-            raise ValueError(f"用户区 {label} 已有自编代码；先人工合并，不自动覆盖")
-        pattern = r"(/\* USER CODE BEGIN " + re.escape(label) + r" \*/).*?(/\* USER CODE END " + re.escape(label) + r" \*/)"
-        after, count = re.subn(pattern, lambda match: match[1] + replacement + match[2],
-                              after, flags=re.S)
-        if count != 1:
-            raise ValueError(f"用户区匹配数量异常：{label}")
-    if generated_skeleton(before) != generated_skeleton(after):
-        raise ValueError("生成区域发生变化，拒绝写入")
-    path.write_text(after, encoding="utf-8", newline="\n")
 
 
 def set_text(parent: ET.Element, name: str, value: str) -> None:
@@ -189,6 +109,8 @@ def integrate_keil() -> None:
         raise ValueError("缺少 Keil 源文件组")
     seen_sources: set[str] = set()
     for group in groups.findall("Group"):
+        if group.findtext("GroupName") == "App":
+            continue  # App 分组由下方目录清单整体重建，允许已提交的模块删除。
         group_files = group.find("Files")
         if group_files is None:
             continue
@@ -252,19 +174,16 @@ def portable_ioc() -> None:
 
 def main() -> int:
     """运行一次工程集成。
-    参数：--install-user-code 只在首次生成后使用。
+    参数：无；只同步当前工程的文件列表和配置。
     返回：0 成功，配置/文件错误由异常导致非零退出。
     限制：没有 CubeMX 生成文件时会失败；不会伪造或替代 CubeMX 生成。
-    用法：python tools/integrate_stm32.py --install-user-code。
+    用法：python tools/integrate_stm32.py。
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--install-user-code", action="store_true")
-    args = parser.parse_args()
-    if args.install_user_code:
-        install_application()
+    parser.parse_args()
     integrate_keil()
     portable_ioc()
-    print("主工程集成完成：USER CODE / App / Keil 相对路径。")
+    print("主工程集成完成：App 文件列表 / Keil 相对路径；用户源码不改写。")
     return 0
 
 

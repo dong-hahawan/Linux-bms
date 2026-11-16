@@ -113,6 +113,8 @@ P0 的选型、下载、环境准备也是投入，必须单独记账；采购�
 
 ### Day 04｜MCU SPI 端点与独立主机工具
 
+2026-11-16：完成 SPI2/READY 参考工程、两阶段主机工具和运行层简化；软件验证见 day04-verification.md，框架见 code-framework.md。用户确认具体板卡/内核/引脚仍未查清，工具固定 GPIO v2（>=5.10），实机验收仍待确认，不将软件测试当成 G0/B03 通过。
+
 - 学习：SPI 全双工、CS/NSS、缓冲所有权与 READY。
 - 实现：配置实际 MCU SPI 从机和两个 READY；REQ_READY 只有在 RX 确实准备后置位。
 - 实现：host/spi_probe 使用目标板的 spidev 和可用 GPIO API，设置模式/频率、读取 READY、执行分开的两个事务并保存原始帧。
@@ -390,7 +392,7 @@ xQueueOverwrite 的目标队列长度为 1；不能据此宣称保存历史。[R
 | [R01 NXP i.MX6ULL](https://www.nxp.com/docs/en/fact-sheet/IMX6ULLFS.pdf) | P0 | SoC 能力；具体板卡还需原理图/BSP |
 | [R02 Linux 外置模块](https://docs.kernel.org/kbuild/modules.html) | Day 01～02 | 匹配构建产物、Kbuild 与模块部署 |
 | [R03 spidev](https://docs.kernel.org/spi/spidev.html) | Day 04、09 | 主机测试工具与设备绑定 |
-| [R04 F401 勘误](https://www.st.com/resource/en/errata_sheet/es0299-stm32f401xd-and-stm32f401xe-device-errata-stmicroelectronics.pdf) | Day 04～08 | 实际型号适用性、SPI 从机结束问题 |
+| [R04 F401 勘误](https://www.st.com/resource/en/errata_sheet/es0222-stm32f401xb-and-stm32f401xc-device-errata-stmicroelectronics.pdf) | Day 04～08 | 实际型号适用性、SPI 从机结束问题 |
 | [R05 FreeRTOS queue.h](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/include/queue.h) | Day 07～08 | 长度为 1 的队列、复制语义 |
 | [R06 Power Supply](https://docs.kernel.org/power/power_supply_class.html) | Day 14、18 | 支持属性、单位与通知 |
 | [Linux SPI API](https://docs.kernel.org/driver-api/spi.html) | Day 09～12 | 协议驱动、传输上下文与缓冲 |
@@ -405,6 +407,6 @@ xQueueOverwrite 的目标队列长度为 1；不能据此宣称保存历史。[R
 [R01]: https://www.nxp.com/docs/en/fact-sheet/IMX6ULLFS.pdf
 [R02]: https://docs.kernel.org/kbuild/modules.html
 [R03]: https://docs.kernel.org/spi/spidev.html
-[R04]: https://www.st.com/resource/en/errata_sheet/es0299-stm32f401xd-and-stm32f401xe-device-errata-stmicroelectronics.pdf
+[R04]: https://www.st.com/resource/en/errata_sheet/es0222-stm32f401xb-and-stm32f401xc-device-errata-stmicroelectronics.pdf
 [R05]: https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/include/queue.h
 [R06]: https://docs.kernel.org/power/power_supply_class.html

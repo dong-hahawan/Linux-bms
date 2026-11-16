@@ -57,6 +57,12 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
+#define REQ_READY_Pin GPIO_PIN_0
+#define REQ_READY_GPIO_Port GPIOB
+#define RESP_READY_Pin GPIO_PIN_1
+#define RESP_READY_GPIO_Port GPIOB
+#define BMS_NSS_Pin GPIO_PIN_12
+#define BMS_NSS_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

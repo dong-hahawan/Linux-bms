@@ -1,0 +1,9 @@
+{
+  "NativeSelftest": "passed (RAM only)",
+  "InvalidArguments": "5 cases passed",
+  "LinuxHardware": "not_run",
+  "ARMLinuxBuild": "passed",
+  "Target": "arm-linux-musleabihf / cortex_a7 / static",
+  "ELFBytes": 1011684,
+  "ZigVersion": "0.15.2"
+}

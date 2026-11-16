@@ -1,15 +1,17 @@
 {
   "Core/Inc/adc.h": "6f90a71c69978713b14eb5b01a36d114f3a766d7673486cff1a230fcc1ba9bc5",
   "Core/Inc/gpio.h": "8e70c8ca62ae41518daa97a5bb5ea7572cf3d80757dfc6cb7d712d2977c7b5d1",
-  "Core/Inc/main.h": "f94212d520cbbd905a734709fe0bd2850dbaaafed43c3964bfc0c599c84c9fc6",
-  "Core/Inc/stm32f4xx_hal_conf.h": "4a158d4f0abcc9c4c599c4701c01d955157417a45a6802fc2790a682806e151a",
-  "Core/Inc/stm32f4xx_it.h": "e0e4a17d2adf55e558ba97bc9cf96b5839efa024a0f9900afabaffd3e25c5848",
+  "Core/Inc/main.h": "cdb677cea1b51887b3165f1e497b86144da440b94ad042053efeb71486e47902",
+  "Core/Inc/spi.h": "651c5108c6fafbe3a33637c4a3e76bfb748f466bc75c6cc13f246495dd7eee4c",
+  "Core/Inc/stm32f4xx_hal_conf.h": "b59fd7fdd8e2d8cfa527c3fd3e10d08e0a0ad8f2106ef177b05fc6441a13d290",
+  "Core/Inc/stm32f4xx_it.h": "5b8c2804c64b51878ca54946fa4bb4b7a96f7fec14a11190a1e0e00f9c3bcfd8",
   "Core/Inc/usart.h": "bc978dd16f2d2a253b56792dc1e059d86252526bf1720b93ec9932497c1afebc",
   "Core/Src/adc.c": "4b0dfe6b320faaf1cb9ab0ef1332a4af8830adc2f5b090581bc45d7ea423009c",
-  "Core/Src/gpio.c": "c8280d3de9300e30b8a396b7bdffa53ce96716a3176bed891a74a55b8a14edc2",
-  "Core/Src/main.c": "408614357b59e36cb5d5f57d1707e862025e8530901bb15d029f1e2f9ffeaba9",
+  "Core/Src/gpio.c": "54c9d0a8769b2b8b626eb3b7792d8d2d15d3cf7d10954cc34ed502ba63fcf158",
+  "Core/Src/main.c": "4f51277503339baef3cba0801f28c42645a56b15c0a937a464a71eba198d085c",
+  "Core/Src/spi.c": "d4aa2342dde322d3daf8927b961cc29076f44c2539c9d30a2950bad603c59e5b",
   "Core/Src/stm32f4xx_hal_msp.c": "13430fe7fd43c76976982661e8f7eb7f5a456430b667ec7c04bbc4fa78dc2529",
-  "Core/Src/stm32f4xx_it.c": "d73ad1af2e3bc7cb22b4ae0f72f48c1de372e5e7cbd6af935bfabf22d4babb2d",
+  "Core/Src/stm32f4xx_it.c": "e17e776b33f4e1ebbad1087d38fd7ddfde0714c66bc10379f2a9afa8b5b951e4",
   "Core/Src/system_stm32f4xx.c": "a31929eab936ac98db060c18917118acf79dc96e1f03ed4b57d614535dd06d70",
   "Core/Src/usart.c": "f396a2ddc3085b38df644728a889591c299587aa896e4cb8ce9333aa2c36b5c0"
 }

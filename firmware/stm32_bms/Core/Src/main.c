@@ -19,14 +19,13 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "adc.h"
+#include "spi.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "bms_app.h"
-#include "bms_adc_port.h"
-#include "bms_service.h"
+#include "bms_runtime.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,70 +46,15 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-/* 主循环独占应用对象；调试器可观察最近一次应用结果。 */
-static bms_app_t g_bms_app;
-static volatile bms_app_result_t g_bms_app_result;
-static bms_measurement_t g_bms_measurement;
-static bms_adc_port_t g_bms_adc_port = {&hadc1, 0U};
-static volatile bms_measure_result_t g_bms_measure_result;
-static uint32_t g_bms_last_report_ms;
-static volatile uint32_t g_bms_report_errors;
-/* 真实服务初始化后仍无会话，Day 04 由唯一 SPI 请求路径调用 handle。 */
-static bms_service_t g_bms_service;
-static volatile int g_bms_protocol_result;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-/**
- * bms_uart_write() - 在有限时间内发送一条应用文本。
- * @context: 已初始化的 UART_HandleTypeDef 指针，不转移所有权。
- * @data: 调用期间有效的只读发送缓冲；本函数不会保留指针。
- * @length: 待发送字节数，范围为 1..BMS_MEASUREMENT_LINE_CAPACITY-1。
- * 返回：0 为整条发送成功，-1 为参数错误或 HAL 超时/发送失败。
- * 上下文：主循环，HAL tick 中断必须能够运行；禁止 ISR/关中断区调用。
- * 限制：HAL 失败可能已在线上发送部分字节；每条最多等待约 100 ms。
- * 基本用法：config.write = bms_uart_write; config.context = &huart2。
- */
-static int bms_uart_write(void *context, const uint8_t *data, size_t length);
-/**
- * bms_report_sample() - 输出最新采集状态，包括失败状态。
- * 参数：无，从主循环独占的 g_bms_measurement 读取完整状态。
- * 返回：0 为成功，-1 为格式化或串口发送失败。
- * 限制：主循环调用，每秒最多一次；文本为诊断格式，不是 SPI 协议。
- * 基本用法：到达报告周期后调用，失败时计数并等待下个周期。
- */
-static int bms_report_sample(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static int bms_uart_write(void *context, const uint8_t *data, size_t length)
-{
-  UART_HandleTypeDef *uart = (UART_HandleTypeDef *)context;
-
-  if (uart == NULL || data == NULL || length == 0U ||
-      length >= BMS_MEASUREMENT_LINE_CAPACITY)
-  {
-    return -1;
-  }
-
-  /* HAL_UART_Transmit(handle, bytes, size, timeout_ms)：阻塞发送，100 ms 超时；
-   * HAL_OK 才表示整段完成；长度已限制在 192 内，转 uint16_t 不会截断。 */
-  return HAL_UART_Transmit(uart, data, (uint16_t)length, 100U) == HAL_OK ? 0 : -1;
-}
-
-static int bms_report_sample(void)
-{
-  char line[BMS_MEASUREMENT_LINE_CAPACITY];
-  int length = bms_measurement_format(&g_bms_measurement.latest, line, sizeof line);
-  if (length <= 0)
-  {
-    return -1;
-  }
-  return bms_uart_write(&huart2, (const uint8_t *)line, (size_t)length);
-}
 /* USER CODE END 0 */
 
 /**
@@ -121,8 +65,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-  /* main(void) 无参数，正常运行不返回；先由下面的 HAL_Init 建立 HAL/SysTick 基础，
-   * 再执行 CubeMX 生成的时钟及 GPIO/UART/ADC 初始化。配置仍由 .ioc 管理。 */
+  /* main(void) 无参数；下面外设初始化均由 CubeMX 按 .ioc 生成。 */
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -145,40 +88,11 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   MX_ADC1_Init();
+  MX_SPI2_Init();
   /* USER CODE BEGIN 2 */
-  bms_app_config_t app_config = {bms_uart_write, &huart2, 1000U};
-  /* 3300 mV 是暂定参考，未校准；按实际 VREF+/VDDA 核对后修改。 */
-  bms_measure_config_t measure_config = {bms_adc_read, &g_bms_adc_port, 100U, 5U, 3300U, 0U};
-
-  g_bms_app_result = bms_app_init(&g_bms_app, &app_config, HAL_GetTick());
-  if (g_bms_app_result == BMS_APP_E_ARGUMENT)
+  if (bms_runtime_init() != 0)
   {
     Error_Handler();
-  }
-  /* 启动文本发送失败时对象仍已初始化，后续按周期继续尝试。 */
-  g_bms_measure_result = bms_measurement_init(&g_bms_measurement, &measure_config, HAL_GetTick());
-  if (g_bms_measure_result != BMS_MEASURE_OK)
-  {
-    Error_Handler();
-  }
-  g_bms_last_report_ms = HAL_GetTick() - 1000U;
-  g_bms_protocol_result = bms_service_init(&g_bms_service);
-  if (g_bms_protocol_result == BMS_PROTO_OK)
-  {
-    /* 自检使用独立临时会话，不会给真实服务偷偷建立 HELLO 会话。 */
-    g_bms_protocol_result = bms_service_selftest();
-  }
-  if (g_bms_protocol_result != BMS_PROTO_OK)
-  {
-    Error_Handler();
-  }
-  {
-    static const uint8_t message[] = "\r\nBMS protocol v3 selftest OK (RAM only)\r\n";
-    /* sizeof(message)-1 去掉 C 字符串结尾的零字节，UART 只发送可见文本。 */
-    if (bms_uart_write(&huart2, message, sizeof message - 1U) != 0)
-    {
-      ++g_bms_report_errors;
-    }
   }
   /* USER CODE END 2 */
 
@@ -189,20 +103,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    /* HAL_GetTick 返回启动后的 uint32_t 毫秒数；无符号差值处理一次正常回绕。 */
-    uint32_t now_ms = HAL_GetTick();
-    g_bms_measure_result = bms_measurement_tick(&g_bms_measurement, now_ms);
-    if ((uint32_t)(now_ms - g_bms_last_report_ms) >= 1000U)
-    {
-      g_bms_last_report_ms = now_ms;
-      if (bms_report_sample() != 0)
-      {
-        ++g_bms_report_errors;
-      }
-    }
-    g_bms_app_result = bms_app_tick(&g_bms_app, HAL_GetTick());
-    /* HAL_Delay 等待至少约 1 ms，依赖 SysTick 中断；不是精确采样定时器。 */
-    HAL_Delay(1U);
+    bms_runtime_poll();
+    HAL_Delay(1U); /* 至少约 1 ms，依赖 SysTick，不作为精确采样时钟。 */
   }
   /* USER CODE END 3 */
 }

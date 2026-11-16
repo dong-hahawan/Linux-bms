@@ -287,6 +287,11 @@
       "SHA256": "49f0c8068524e1de248738530cff3bbe630dc4784b6e8b5568fbc7e1a154f772"
     },
     {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h",
+      "Bytes": 31983,
+      "SHA256": "330803c32d1d5ec40df5a827a74cb1d850ec60b207eda5bf6299c57d575795a6"
+    },
+    {
       "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h",
       "Bytes": 45527,
       "SHA256": "42528bc9caa6e2fe96b7e6d7b3fcdf35d8d85ae38d33195a233e18a072f157a1"
@@ -330,6 +335,11 @@
       "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_rcc.h",
       "Bytes": 341256,
       "SHA256": "605960f2e8e57a702b912475f9c154bb58711b58c8f2ff27dd4e75b5d767dc4e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_spi.h",
+      "Bytes": 66631,
+      "SHA256": "3b053ed6c58bc9ae4de03fcae86f64a14fb86ad4a36ef27a3bdf1524e93e9b54"
     },
     {
       "Path": "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_ll_system.h",
@@ -425,6 +435,11 @@
       "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_rcc_ex.c",
       "Bytes": 156313,
       "SHA256": "526324811fa113c3eadfa84cd24ea5e607ad8e8bf003a2085456c04b734ca25e"
+    },
+    {
+      "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_spi.c",
+      "Bytes": 125176,
+      "SHA256": "641ad467e834c17a83c445cf8eea7c8317a71976d7e0c77da740be999251efe4"
     },
     {
       "Path": "Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_uart.c",

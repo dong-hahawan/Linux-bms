@@ -49,7 +49,13 @@ def main() -> int:
                 "ADC1.Resolution": "ADC_RESOLUTION_12B", "ADC1.ContinuousConvMode": "DISABLE",
                 "ADC1.ExternalTrigConv": "ADC_SOFTWARE_START",
                 "ADC1.SamplingTime-0\\#ChannelRegularConversion": "ADC_SAMPLETIME_480CYCLES",
-                "ProjectManager.StackSize": "0x1000"}
+                "ProjectManager.StackSize": "0x1000",
+                "SPI2.Mode": "SPI_MODE_SLAVE", "SPI2.NSS": "SPI_NSS_HARD_INPUT",
+                "SPI2.CLKPolarity": "SPI_POLARITY_LOW", "SPI2.CLKPhase": "SPI_PHASE_1EDGE",
+                "PB12.Signal": "SPI2_NSS", "PB13.Signal": "SPI2_SCK",
+                "PB14.Signal": "SPI2_MISO", "PB15.Signal": "SPI2_MOSI",
+                "PB0.GPIO_Label": "REQ_READY", "PB1.GPIO_Label": "RESP_READY",
+                "PB12.GPIO_Label": "BMS_NSS", "PB12.GPIO_PuPd": "GPIO_PULLUP"}
     for key, value in expected.items():
         if config.get(key) != value:
             raise ValueError(f".ioc 配置异常：{key}={config.get(key)!r}")

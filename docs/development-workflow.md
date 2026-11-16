@@ -45,6 +45,8 @@ Day 02 使用 day02-software-baseline，仅表示软件生成/构建基线，不
 
 ## Git 保存与忽略
 
+2026-11-16 Day 04 延续详细中文注释、实际编译/测试、同一主工程及 GitHub 上传要求；标签 day04-spi-baseline。main 调度已收拢到 runtime，旧 heartbeat 从当前源码移除，历史通过 Git 查看；没有复制另一套工程。
+
 保存：.ioc、.uvprojx、启动文件、Core、Drivers 与许可证、App、脚本、测试、文档和小型证据。
 
 忽略：完整 SDK、下载缓存、编译器、本地备份、Keil 构建产物、.uvguix/.uvoptx 等本机状态。链接内存布局保存在 Keil 工程；当前默认链接 scatter 由 Keil 根据该布局生成，保留生成启动文件。

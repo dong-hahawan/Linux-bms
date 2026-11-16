@@ -1,5 +1,7 @@
 # Day 02｜一个带错误状态的电压样本
 
+> 当前 Day 04 已把应用配置/串口报告迁到 App/Src/bms_runtime.c，main 只保留运行入口。本文保留 Day 02 背景，当前操作以 day04-guide.md 为准。
+
 本次直接修改 firmware/stm32_bms，没有另建 MCU 工程。打开 firmware/stm32_bms/MDK-ARM/stm32_bms.uvprojx 即可编译；.ioc、生成的 ADC 初始化、库文件和所有 App 源文件已经集成。
 
 ## 今天新增了什么
