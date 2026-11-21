@@ -8,6 +8,7 @@
 - [CubeMX 配置](firmware/stm32_bms/stm32_bms.ioc)
 - [第四天操作](docs/day04-guide.md)
 - [框架与一次请求的调用顺序](docs/code-framework.md)
+- [App 源码逐函数导读（6 个文件、24 个函数）](docs/app-code-walkthrough.md)
 - [本日验证记录](docs/day04-verification.md)
 - [v3 冻结字节表](docs/spi-protocol-v3.md)
 - [实际接线核对](docs/wiring.md)、[平台缺项](docs/platform-lock.md)
