@@ -13,7 +13,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PREFIX = "Linux_BMS_Day04_CubeMX_Main"
+PREFIX = "Linux_BMS_Day05_CubeMX_Main"
 
 
 def sha256(data: bytes) -> str:

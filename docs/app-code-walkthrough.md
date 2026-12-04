@@ -1,6 +1,6 @@
 # STM32 App 源码逐函数导读
 
-本导读以 `day04-spi-baseline`（`61f8e0e`）的源码为准，覆盖 `firmware/stm32_bms/App/Src` 下 6 个 `.c` 文件中的全部 24 个函数，包括 `static` 函数和两个 HAL 回调。每节的源码链接跳到函数定义。Keil 中可以按同名函数搜索，参数声明在相应的 `App/Inc` 头文件里。
+本导读追踪 Day 05 的源码，覆盖 `firmware/stm32_bms/App/Src` 下 6 个 `.c` 文件中的全部 24 个函数，包括 `static` 函数和两个 HAL 回调。每节的源码链接跳到函数定义。Keil 中可以按同名函数搜索，参数声明在相应的 `App/Inc` 头文件里。 [Day 05 联调步骤](tests/baremetal-spi.md)
 
 ## 阅读顺序
 
@@ -146,7 +146,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `ready` — 写两根 READY 输出
 
-**参数与返回。** `request` 对应 `REQ_READY`，`response` 对应 `RESP_READY`。`0` 表示低，非零表示高，调用约定是两者不同时为高。无返回值。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L21)
+**参数与返回。** `request` 对应 `REQ_READY`，`response` 对应 `RESP_READY`。`0` 表示低，非零表示高，调用约定是两者不同时为高。无返回值。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L22)
 
 1. 第一次 `HAL_GPIO_WritePin()` 写请求就绪。端口和引脚号取自 CubeMX 生成的 `REQ_READY_GPIO_Port`、`REQ_READY_Pin`。
 2. 第二次写响应就绪，用对应的响应宏。每次 HAL 调用通过 GPIO 的 BSRR 设置或复位单个引脚。两个写操作依次发生，调用者通过状态顺序使它们互斥。
@@ -155,7 +155,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `selected` — 读 NSS，判断主机是否选中从机
 
-**参数与返回。** 无参数，读 `BMS_NSS_GPIO_Port` 和 `BMS_NSS_Pin`。NSS 为低返回 `1`，为高返回 `0`。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L31)
+**参数与返回。** 无参数，读 `BMS_NSS_GPIO_Port` 和 `BMS_NSS_Pin`。NSS 为低返回 `1`，为高返回 `0`。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L32)
 
 1. `HAL_GPIO_ReadPin()` 读取当前输入电平。
 2. 与 `GPIO_PIN_RESET` 比较，转换为“已选中”这个布尔含义。CS 是低有效，看到 `selected()==0` 才表示主机释放了片选。
@@ -164,7 +164,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `reset_spi` — 清掉上一阶段残留并重建 SPI2 句柄
 
-**参数与返回。** 无参数、无返回值。调用前的约定是两根 READY 都低，NSS 已观测为高，且函数处在主循环上下文。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L41)
+**参数与返回。** 无参数、无返回值。调用前的约定是两根 READY 都低，NSS 已观测为高，且函数处在主循环上下文。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L42)
 
 1. `HAL_NVIC_DisableIRQ(SPI2_IRQn)` 屏蔽 SPI2 中断。在复位过程中，旧中断不能使用正在重建的句柄。
 2. `__HAL_RCC_SPI2_FORCE_RESET()`、`__HAL_RCC_SPI2_RELEASE_RESET()` 通过 RCC 复位再释放 SPI2 外设。然后将 `hspi2.State` 置为 `HAL_SPI_STATE_RESET`，让接下来的 HAL 初始化执行 MSP 初始化路径。
@@ -175,9 +175,9 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `arm` — 装载下一阶段的 128 字节收发
 
-**参数与返回。** `next` 是 `LINK_REQUEST` 或 `LINK_RESPONSE`，`now_ms` 是用来记录阶段起点的 tick。无返回值，主循环通过 `state` 观察装载结果，失败留在 `LINK_RECOVER`。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L59)
+**参数与返回。** `next` 是 `LINK_REQUEST` 或 `LINK_RESPONSE`，`now_ms` 是用来记录阶段起点的 tick。无返回值，主循环通过 `state` 观察装载结果，失败留在 `LINK_RECOVER`。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L60)
 
-1. 先关两个 READY，再调用 `reset_spi()`。设置 `state=LINK_RECOVER`、清 `request_started`、保存 `started_ms`。这是装载失败时可直接复用的恢复状态。
+1. 先关两个 READY，再调用 `reset_spi()`。设置 `state=LINK_RECOVER`，清 `request_started` 和 `ready_published`，保存 `started_ms`。这是装载失败时可直接复用的恢复状态。
 2. 屏蔽本路 IRQ，将句柄、发送缓冲、接收缓冲 `rx` 和 `128` 传给 `HAL_SPI_TransmitReceive_IT()`。请求阶段从 `dummy` 发送，响应阶段从已经编码好的 `tx` 发送。即使其中一边的数据无业务用途，SPI 仍按全双工处理两个方向。
 3. HAL 返回 `HAL_OK` 才把 `state` 改成 `next`，然后重新使能 IRQ。这个 HAL 调用准备传输条件和中断，真正的后续时钟由主机提供。
 4. `arm()` 返回时 READY 仍低。TXE 中断可以预装首个发送字节，后续轮询看到 `TxXferCount < 128` 并通过检查才发布 READY。
@@ -186,9 +186,9 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `bms_spi_link_init` — 将传输和协议置于上电初始状态
 
-**参数与返回。** 无参数、无返回值。此时 CubeMX 的 GPIO 和 SPI2 已初始化。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L74)
+**参数与返回。** 无参数、无返回值。此时 CubeMX 的 GPIO 和 SPI2 已初始化。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L76)
 
-1. 用 `ready(0, 0)` 关闭两个就绪信号。设为 `LINK_RECOVER`，清完成、错误和请求开始标志。
+1. 用 `ready(0, 0)` 关闭两个就绪信号。设为 `LINK_RECOVER`，清完成、错误、请求开始及 READY 发布标志。
 2. `bms_service_init(&service)` 把这个真实端点的会话和计数置零。上电后的普通请求需要先完成 HELLO。
 3. `memset(dummy, 0, sizeof dummy)` 清请求阶段的 128 字节无业务发送数据。首次装载由随后的 `bms_spi_link_poll()` 在观测到 NSS 高时执行。
 
@@ -196,23 +196,23 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `bms_spi_link_poll` — 推进状态机并决定能否做串口报告
 
-**参数与返回。** `measurement` 指向本轮可读的采集对象，`now_ms` 用于超时判断和快照年龄。返回 `1` 表示本轮观察到请求阶段空闲且可供接收，运行层可以尝试打印。返回 `0` 包含刚装载、事务进行中、等待响应或恢复等情况，单凭 `0` 不能判断发生错误。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L84)
+**参数与返回。** `measurement` 指向本轮可读的采集对象，`now_ms` 用于超时判断和快照年龄。返回 `1` 表示本轮观察到请求阶段空闲且可供接收，运行层可以尝试打印。返回 `0` 包含刚装载、事务进行中、等待响应或恢复等情况，单凭 `0` 不能判断发生错误。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L87)
 
 按源码的分支顺序读这七步：
 
 1. **恢复。** 先读 NSS。`state == LINK_RECOVER` 时保持两个 READY 低。若 NSS 已高，调用 `arm(LINK_REQUEST, now_ms)`，这一轮直接返回 `0`，让后续轮询发布就绪。
-2. **发现请求开始。** 在 `LINK_REQUEST` 中首次观察到 NSS 低，或 `RxXferCount` 已不等于 `128`，便记 `request_started=1`、保存时间并关 READY。仅在等待请求首字节且未观察到开始时，可以长期空闲，计时不会因为一直没人发请求而触发。
-3. **优先处理错误或超时。** 回调置 `failed`，或者从响应装载/观测到请求开始起达到 `500 ms`，都会关 READY 并切到 `LINK_RECOVER`。如果 NSS 一直低，后续轮询继续等待释放，保持两信号低。
+2. **发现请求开始。** 在 `LINK_REQUEST` 中首次观察到 NSS 低，或 `RxXferCount` 已不等于 `128`，便记 `request_started=1`、保存时间并关 READY。请求阶段只有已发布 READY 且尚未观察到请求开始时可以长期空闲。
+3. **优先处理错误或超时。** 回调置 `failed` 就转入恢复。请求装载后一直未发布 READY、请求已开始，或响应尚待取时，各自从阶段起点判断 `500 ms` 期限。超时关 READY 并切到 `LINK_RECOVER`。NSS 一直低时，后续轮询继续等待释放，保持两信号低。
 4. **等待 NSS 释放。** 再读一次 NSS，低则返回 `0`。即使 `completed` 已置位，也要等这一阶段的片选释放后才处理或重装。
 5. **消费完成事件。** `completed` 为真时关 READY，检查可见的 `RXNE` / `OVR`。`RXNE` 表示接收寄存器还有数据，`OVR` 表示接收溢出，观察到任一情况即转恢复。如果是正常请求阶段，就调用 `bms_service_handle(&service, rx, 128, measurement, now_ms, tx, sizeof tx)`。返回 `BMS_PROTO_OK` 表示 `tx` 已构建为完整应答，包括合法的线上 `ERROR`，于是装载 `LINK_RESPONSE`。协议拒绝或响应传输完成时，直接装载下一个 `LINK_REQUEST`。
-6. **识别可见短帧。** 完成标志未置位、`RxXferCount != 128` 且再次观测到 NSS 高时，认为有一个未收满的事务。关 READY、进入恢复，局部接收缓冲不会传给解码器。
-7. **发布就绪。** `TxXferCount < 128` 表示发送数据已经开始预装。短暂屏蔽 SPI2 IRQ，再检查无失败、无完成、NSS 高、接收计数仍为 `128`。条件都满足才按阶段置对应 READY，随后使能 IRQ。这个短临界区防止检查和写 GPIO 之间被回调关闭 READY 后又误拉高。只有请求阶段返回 `1`，响应阶段等待主机读回时仍返回 `0`。
+6. **识别可见短帧。** 完成标志未置位，已经观察到请求开始或 `RxXferCount != 128`，而 NSS 已高时，判定事务未收满。即使只看见片选被主机拉低却没收到任何字节，也会关 READY、进入恢复。
+7. **发布就绪。** `TxXferCount < 128` 表示发送数据已经开始预装。短暂屏蔽 SPI2 IRQ，再检查无失败、无完成、NSS 高、接收计数仍为 `128`。条件都满足且 `ready_published=0` 才置对应 READY，设置发布标志后使能 IRQ。这个短临界区避免回调关 READY 后被同一次发布误拉高。只有空闲的请求阶段返回 `1`，响应阶段等待主机读回时仍返回 `0`。
 
 **调用关系。** `bms_runtime_poll()` 前后各调用一次。两个 HAL 回调只提供事件，主循环在这里消费它们并调用 `bms_service_handle()`。请求收到后先产生完整 `tx`，READY 置高以后即使采样更新也不会改写该应答。当前版本以软件轮询电平和 HAL 计数协同工作，极短的 CS 脉冲、额外时钟与恢复波形仍需实板验证。 [Day 04 验证边界](day04-verification.md)
 
 ### `HAL_SPI_TxRxCpltCallback` — 发布全双工传输完成事件
 
-**参数与返回。** `hspi` 是 HAL 告知的句柄，无返回值。仅当其地址是 `&hspi2` 时处理。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L137)
+**参数与返回。** `hspi` 是 HAL 告知的句柄，无返回值。仅当其地址是 `&hspi2` 时处理。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L147)
 
 1. 过滤其他 SPI 句柄。
 2. `ready(0, 0)` 关闭两根 READY，将 `completed` 置为 `1`。
@@ -222,7 +222,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 ### `HAL_SPI_ErrorCallback` — 发布传输错误事件
 
-**参数与返回。** `hspi` 是 HAL 传入的出错句柄，无返回值。对 `hspi2` 以外的调用保持静默。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L146)
+**参数与返回。** `hspi` 是 HAL 传入的出错句柄，无返回值。对 `hspi2` 以外的调用保持静默。 [函数源码](../firmware/stm32_bms/App/Src/bms_spi_link.c#L156)
 
 1. 确认是当前模块使用的 SPI2。
 2. 关闭 READY，设置 `failed=1`，让主机停止开始新的阶段。
@@ -274,7 +274,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 
 5. `bms_protocol_encode()` 将结构编码到 `response`。成功后才增加 `responses_encoded`，并在成功的 HELLO 分支写入 `session_id`。重复发同一 HELLO 会再次得到应答，原累计数不会清空。这里的成功是生成了应答，主机实际读到数据由第二次片选决定。
 
-**调用关系。** 正常固件由 `bms_spi_link_poll()` 在完整请求结束且 NSS 高后调用。启动自检也会调用它，Linux 主机工具的 `--selftest` 用同一函数作为模拟端点。它依次使用 `decode`、请求分支及 `encode`，SPI 硬件收发留在链路模块。 [Linux 模拟调用点](../host/spi_probe/spi_probe.c#L98)
+**调用关系。** 正常固件由 `bms_spi_link_poll()` 在完整请求结束且 NSS 高后调用。启动自检也会调用它，Linux 主机工具的 `--selftest` 用同一函数作为模拟端点。它依次使用 `decode`、请求分支及 `encode`，SPI 硬件收发留在链路模块。 [Linux 模拟调用点](../host/spi_probe/spi_probe.c#L126)
 
 ### `bms_service_selftest` — 在 RAM 中跑一次 HELLO
 
@@ -343,7 +343,7 @@ SPI2 是从机，只有主机压低 NSS 并提供 SCK 才有字节交换。主�
 3. 对普通应答，先按请求类型确定预期长度，HELLO 为 16，快照/状态为 32。检查类型为原类型加响应位、`status=0`、长度恰好相等。
 4. HELLO 额外核对物理长度 `128`、版本次字段 `0`、来源 `0/1` 和能力位。快照核对来源、标志保留位、有效位范围以及偏移 22 的保留字段。范围内的电压有效位由上层继续解释。
 
-**调用关系。** 当前正常调用点是 Linux `spi_probe` 的 `exchange()`，顺序为读取 → `decode()` → `match_response()` → 检查 `reply->status`。MCU 的 RAM 自检则直接核对它所构造的 HELLO 字段。 [主机配对调用点](../host/spi_probe/spi_probe.c#L136)
+**调用关系。** 当前正常调用点是 Linux `spi_probe` 的 `exchange()`，顺序为读取 → `decode()` → `match_response()` → 检查 `reply->status`。MCU 的 RAM 自检则直接核对它所构造的 HELLO 字段。 [主机配对调用点](../host/spi_probe/spi_probe.c#L167)
 
 ### 读帧时常遇到的 4 个头文件函数
 

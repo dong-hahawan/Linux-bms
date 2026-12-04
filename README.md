@@ -1,4 +1,4 @@
-# Linux BMS｜Day 04：SPI 端点与清晰的主线
+# Linux BMS｜Day 05 裸机 SPI 联调
 
 唯一 MCU 主工程为 **firmware/stm32_bms**，每天在同一工程增量修改，通过 Git 提交/标签区分。当前是软件参考基线，实际开发板、Linux 内核和引脚仍未查清。
 
@@ -6,14 +6,15 @@
 
 - [Keil 主工程](firmware/stm32_bms/MDK-ARM/stm32_bms.uvprojx)
 - [CubeMX 配置](firmware/stm32_bms/stm32_bms.ioc)
+- [第五天联调步骤与验收记录](docs/tests/baremetal-spi.md)
 - [第四天操作](docs/day04-guide.md)
 - [框架与一次请求的调用顺序](docs/code-framework.md)
 - [App 源码逐函数导读（6 个文件、24 个函数）](docs/app-code-walkthrough.md)
-- [本日验证记录](docs/day04-verification.md)
+- [第四天验证记录](docs/day04-verification.md)
 - [v3 冻结字节表](docs/spi-protocol-v3.md)
 - [实际接线核对](docs/wiring.md)、[平台缺项](docs/platform-lock.md)
 
-本次将 main 的自编逻辑收拢为 runtime init/poll，保留 CubeMX 原来的 main/while；删掉与 sample 重复的独立 heartbeat 模块。协议 CRC/长度/会话/有效位/超时继续保留，v3 字节表与黄金帧不变。
+Day 05 在现有裸机流程上补齐首字节预装超时和零字节片选恢复。Linux 工具可用 `--count 100 --abandon-once` 在 HELLO 后放弃一次读回，再用原会话读取 100 次快照并输出状态汇总。入口仍是 `main` 调用 `bms_runtime_init()` 和 `bms_runtime_poll()`。
 
 ## 当前功能
 
@@ -23,7 +24,7 @@
 - PB0 REQ_READY、PB1 RESP_READY；仅在对应 HAL RX/TX 装载成功后拉高。
 - 单一收发流程：收请求 → 等 CS 释放 → 编码响应 → 等主机读取 → 重新接收。
 - SPI IRQ 仅通知完成/错误，协议和采样在主循环；500 ms 超时及 NSS 高时恢复。
-- Linux host/spi_probe：spidev + GPIO v2，显式指定设备/offset，HELLO 后读取快照并输出原始帧。
+- Linux host/spi_probe 通过 spidev 和 GPIO v2 读 READY，HELLO 后按约 5 Hz 请求快照，最后读取 GET_STATUS。日志包含原始帧、收到的快照数、有效样本数与链路状态。
 
 以上是芯片参考映射，不能当作已核对的排针。Linux GPIO v2 要求内核 >=5.10；旧 BSP 需核对后适配，没有预设当前 i.MX6ULL 一定兼容。
 
@@ -68,14 +69,14 @@ CubeMX 6.18.1-RC2（.ioc 6.18.1，DB.6.0.181）、CubeF4 V1.28.3/HAL 1.8.5、Kei
 | Core、Drivers、MDK-ARM | 真实生成初始化、85 个库/许可文件、Keil 工程 |
 | host/spi_probe | Linux 诊断工具，协议源码复用 MCU 文件 |
 | tests | 协议、采集、ADC、SPI/runtime 假 HAL 测试 |
-| artifacts/day04 | 本日小型构建、再生成和工具验证证据 |
+| artifacts/day04 | 第四天构建与 CubeMX 生成记录 |
 | kernel/tutorial/day01_hello | 后续核对实际内核时使用的原最小模块 |
 
 ## 验证范围
 
-已执行：Keil 完整编译、协议 10 组（10 个黄金帧、2048 次单比特改变）、采集 5 组（4096 ADC 码）、ADC 8 种场景、SPI/runtime 4 组、主机无硬件自检与 ARM ELF 交叉编译、实际 CubeMX 生成/保留检查。
+Day 05 已完成 Keil 构建、协议 10 组、采集 5 组、ADC 8 种场景和 SPI/runtime 6 组，还完成主机内存自检与 ARM Linux ELF 交叉编译。固件假 HAL 与主机内存模型分别通过放弃一次响应后连续 100 次快照的检查。
 
-未执行：实际烧录、串口、ADC 参考工具对照、SPI/READY 物理时序与 100 轮、Linux .ko 编译/加载。主循环 NSS 观察与 HAL 固定计数不能证明发现所有额外时钟/短 CS 脉冲；Day 05 需实测补齐。G0/B02/B03 保持待验收。
+实机 B03 待验收。板卡和内核版本尚待确认，实际烧录、两板 100 轮 SPI 交换、CS/READY 波形、ADC 对照和 Linux 模块加载均未执行。
 
 ## 许可
 

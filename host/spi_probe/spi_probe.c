@@ -15,35 +15,52 @@
 #include <linux/spi/spidev.h>
 #endif
 
+enum {
+    EXCHANGE_TIMEOUT_MS = 500,
+    RECOVERY_TIMEOUT_MS = 1500,
+    SNAPSHOT_PERIOD_MS = 200,
+    SIM_RESPONSE_HOLD_MS = 500
+};
+
 typedef struct {
     int spi_fd, lines_fd, selftest, phase;
     uint32_t speed;
     bms_service_t simulated_service;
     bms_measurement_t simulated_measurement;
     uint8_t simulated_response[128];
+    uint64_t simulated_ms, simulated_response_ms;
 } probe_io_t;
 
-/** now_ms - 读取单调毫秒。无参数，返回毫秒数。
- * Linux 用 clock_gettime(CLOCK_MONOTONIC)，失败立即退出；Windows 仅用于无设备自检。
- * 用法：给整个两阶段交换建立一次期限，不因每次轮询重新计时。
+/** now_ms - 读取主机单调毫秒。
+ * @io: 当前探针，自检使用进程内的虚拟毫秒数，实机使用 CLOCK_MONOTONIC。
+ * 返回毫秒数。Linux 时钟读取失败时退出进程。Windows 只支持虚拟时钟。
+ * 用法：传给 deadline 比较或计算两轮采样请求之间的间隔。
  */
-static uint64_t now_ms(void)
+static uint64_t now_ms(const probe_io_t *io)
 {
+    if (io->selftest) {
+        return io->simulated_ms;
+    }
 #ifndef _WIN32
     struct timespec ts;
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) { perror("clock_gettime"); exit(1); }
     return (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
 #else
-    return (uint64_t)clock() * 1000u / CLOCKS_PER_SEC;
+    return 0u; /* Windows 实机路径已在 open_devices() 拒绝。 */
 #endif
 }
 
-/** pause_ms - Linux 轮询等待。@ms: 毫秒数；无返回。
- * nanosleep 被信号中断时续等余下时间；Windows 自检不等待，不用于硬件计时。
- * 用法：GPIO 轮询每次暂停 1 ms；循环之间暂停 200 ms。
+/** pause_ms - 让轮询或采样节拍等待指定时间。
+ * @io: 当前探针。@ms: 等待毫秒数。无返回值。
+ * Linux 的 nanosleep 被信号中断时续等余下时间，自检只推进虚拟时间。
+ * 用法：READY 未到时传 1，快照循环传本轮剩余的间隔。
  */
-static void pause_ms(uint32_t ms)
+static void pause_ms(probe_io_t *io, uint32_t ms)
 {
+    if (io->selftest) {
+        io->simulated_ms += ms;
+        return;
+    }
 #ifndef _WIN32
     struct timespec delay = {(time_t)(ms / 1000u), (long)(ms % 1000u) * 1000000L};
     while (nanosleep(&delay, &delay) != 0 && errno == EINTR) { }
@@ -58,7 +75,15 @@ static void pause_ms(uint32_t ms)
  */
 static int levels(probe_io_t *io, int *req, int *resp)
 {
-    if (io->selftest) { *req = io->phase == 0; *resp = io->phase == 1; return 0; }
+    if (io->selftest) {
+        /* 软件端点只模拟 READY 电平和待取期限，真实 MCU 的恢复由假 HAL 用例单独验证。 */
+        if (io->phase == 1 && now_ms(io) - io->simulated_response_ms >= SIM_RESPONSE_HOLD_MS) {
+            io->phase = 0;
+        }
+        *req = io->phase == 0;
+        *resp = io->phase == 1;
+        return 0;
+    }
 #ifndef _WIN32
     struct gpio_v2_line_values values = {0};
     values.mask = 3u;
@@ -79,10 +104,13 @@ static int wait_ready(probe_io_t *io, int req, int resp, uint64_t deadline)
 {
     for (;;) {
         int actual_req, actual_resp;
-        if (now_ms() >= deadline) { (void)fprintf(stderr, "READY timeout\n"); return -1; }
+        if (now_ms(io) >= deadline) {
+            (void)fprintf(stderr, "READY timeout waiting for REQ=%d RESP=%d\n", req, resp);
+            return -1;
+        }
         if (levels(io, &actual_req, &actual_resp) != 0) { perror("GPIO GET_VALUES"); return -1; }
         if (actual_req == req && actual_resp == resp) { return 0; }
-        pause_ms(1u);
+        pause_ms(io, 1u);
     }
 }
 
@@ -96,8 +124,9 @@ static int transfer(probe_io_t *io, const uint8_t *tx, uint8_t *rx)
     if (io->selftest) {
         if (io->phase == 0) {
             if (bms_service_handle(&io->simulated_service, tx, 128u, &io->simulated_measurement,
-                                   0u, io->simulated_response, 128u) != BMS_PROTO_OK) { return -1; }
+                                   (uint32_t)now_ms(io), io->simulated_response, 128u) != BMS_PROTO_OK) { return -1; }
             (void)memset(rx, 0, 128u);
+            io->simulated_response_ms = now_ms(io);
             io->phase = 1;
         } else {
             (void)memcpy(rx, io->simulated_response, 128u);
@@ -128,21 +157,32 @@ static void dump(const char *label, const uint8_t *wire)
     (void)putchar('\n');
 }
 
-/** exchange - 完成一个请求：等 RX_READY → 发请求 → 等 RESP_READY → 读响应。
- * @io: 已配置上下文；@request: status=0/空 payload 的请求；@reply: 非空输出对象。
- * 返回 0 表示响应匹配且线上 status=0，-1 为任何阶段失败；不自动重放请求。
- * 总期限 500 ms，最后等 MCU 重新接收。解码/匹配复用 MCU 同一份协议代码。
+/** exchange - 发请求、等待应答就绪，再读取或有意放弃应答。
+ * @io: 已配置上下文。@request: status=0、payload 为空的请求。
+ * @reply: 普通交换的输出对象。传 NULL 时跳过第二次片选，观察对端超时恢复。
+ * 返回 0 表示普通应答通过匹配并恢复接收，或放弃后观察到重新接收。失败返回 -1。
+ * 普通流程共用 500 ms 期限。放弃路径在看到 RESP_READY 后额外观察最多 1500 ms。
+ * 用法：正常传 &reply，联调验证放弃响应时传 NULL。同步 ioctl 本身由控制器驱动超时。
  */
 static int exchange(probe_io_t *io, const bms_frame_t *request, bms_frame_t *reply)
 {
     uint8_t tx[128], rx[128], dummy[128] = {0};
-    uint64_t deadline = now_ms() + 500u;
+    uint64_t deadline = now_ms(io) + EXCHANGE_TIMEOUT_MS;
     if (bms_protocol_encode(request, tx, sizeof tx) != BMS_PROTO_OK ||
         wait_ready(io, 1, 0, deadline) != 0) { return -1; }
     dump("TX request", tx);
     if (transfer(io, tx, rx) != 0) { return -1; }
     dump("RX request-phase ignored", rx);
-    if (wait_ready(io, 0, 1, deadline) != 0 || transfer(io, dummy, rx) != 0) { return -1; }
+    if (wait_ready(io, 0, 1, deadline) != 0) { return -1; }
+    if (reply == NULL) {
+        uint64_t observed_ms = now_ms(io);
+        /* RESP_READY 已经观测到。等 REQ_READY 期间没有 SPI ioctl，也没有读响应的片选。 */
+        if (wait_ready(io, 1, 0, observed_ms + RECOVERY_TIMEOUT_MS) != 0) { return -1; }
+        (void)printf("abandon recovered seq=%" PRIu32 " wait_ms=%" PRIu64 "\n",
+                     request->request_seq, now_ms(io) - observed_ms);
+        return 0;
+    }
+    if (transfer(io, dummy, rx) != 0) { return -1; }
     dump("RX response", rx);
     if (bms_protocol_decode(rx, sizeof rx, reply) != BMS_PROTO_OK ||
         bms_protocol_match_response(request, reply) != BMS_PROTO_OK || reply->status != 0u) {
@@ -208,9 +248,10 @@ static int open_devices(probe_io_t *io, const char *spi, const char *chip, uint3
 }
 
 /** main - 主机诊断工具入口。
- * @argc/@argv: CLI 参数；--help 列用途，--selftest 仅内存模拟，真实模式必须显式给设备和 GPIO。
- * 返回：0 完成；1 运行失败；2 参数错误。无 sudo、无 GPIO 输出、无驱动绑定修改。
- * 原始帧写 stdout，错误写 stderr；成功响应仍须按 valid_bits 判断测量有效性。
+ * @argc: 参数数量。@argv: 参数文本；--help 列用途，--selftest 选内存模型，
+ *         --abandon-once 在 HELLO 后放弃一次快照，再以原会话完成常规轮次。
+ * 返回 0 完成，1 运行失败，2 参数错误。原始帧和汇总写 stdout，错误写 stderr。
+ * 用法：spi_probe --selftest --count 100 --abandon-once。实机须提供设备和 GPIO 参数。
  */
 int main(int argc, char **argv)
 {
@@ -218,15 +259,17 @@ int main(int argc, char **argv)
     const char *spi = NULL, *chip = NULL;
     uint32_t req = UINT32_MAX, resp = UINT32_MAX, count = 1u, session = 0u;
     bms_frame_t request = {0}, reply;
-    int result = 1;
+    uint32_t completed = 0u, valid_samples = 0u;
+    int result = 1, abandon_once = 0;
     io.spi_fd = -1; io.lines_fd = -1; io.speed = 100000u;
     for (int i = 1; i < argc; ++i) {
         const char *arg = argv[i];
         if (strcmp(arg, "--help") == 0) {
-            (void)puts("spi_probe --spi DEV --gpiochip DEV --req-line N --resp-line N [--count 1..1000] [--speed 10000..100000] [--session NONZERO]\nspi_probe --selftest (RAM only; no device)");
+            (void)puts("spi_probe --spi DEV --gpiochip DEV --req-line N --resp-line N [--count 1..1000] [--speed 10000..100000] [--session NONZERO] [--abandon-once]\nspi_probe --selftest [--count 1..1000] [--abandon-once] (RAM only)");
             return 0;
         }
-        if (strcmp(arg, "--selftest") == 0 && argc == 2) { io.selftest = 1; break; }
+        if (strcmp(arg, "--selftest") == 0) { io.selftest = 1; continue; }
+        if (strcmp(arg, "--abandon-once") == 0) { abandon_once = 1; continue; }
         if (i + 1 >= argc) { return 2; }
         ++i;
         if (strcmp(arg, "--spi") == 0) { spi = argv[i]; }
@@ -239,6 +282,7 @@ int main(int argc, char **argv)
         else { return 2; }
     }
     if (io.selftest) {
+        if (spi != NULL || chip != NULL || req != UINT32_MAX || resp != UINT32_MAX) { return 2; }
         (void)puts("RAM SELFTEST: no SPI/GPIO hardware, sample is NOT_READY");
         (void)bms_service_init(&io.simulated_service);
         io.simulated_measurement.initialized = 1u;
@@ -262,16 +306,38 @@ int main(int argc, char **argv)
     }
     request.type = BMS_MSG_HELLO; request.request_seq = 1u; request.session_id = session;
     if (exchange(&io, &request, &reply) != 0) { goto cleanup; }
-    for (uint32_t i = 0u; i < count; ++i) {
-        request.type = BMS_MSG_SNAPSHOT; ++request.request_seq;
-        if (exchange(&io, &request, &reply) != 0) { goto cleanup; }
-        (void)printf("snapshot valid=%" PRIu32 " seq=%" PRIu32 " age_ms=%" PRIu32 " mv=%" PRIu32 "\n",
-                     bms_wire_get_u32(reply.payload + 4), bms_wire_get_u32(reply.payload + 8),
-                     bms_wire_get_u32(reply.payload + 12), bms_wire_get_u32(reply.payload + 16));
-        if (i + 1u < count) { pause_ms(200u); }
+    request.type = BMS_MSG_SNAPSHOT;
+    if (abandon_once) {
+        ++request.request_seq;
+        if (exchange(&io, &request, NULL) != 0) { goto cleanup; }
     }
+    for (uint32_t i = 0u; i < count; ++i) {
+        uint64_t start_ms = now_ms(&io);
+        uint32_t valid;
+        ++request.request_seq;
+        if (exchange(&io, &request, &reply) != 0) { goto cleanup; }
+        ++completed;
+        valid = bms_wire_get_u32(reply.payload + 4);
+        if ((valid & BMS_VALID_VOLTAGE) != 0u) { ++valid_samples; }
+        (void)printf("snapshot valid=%" PRIu32 " seq=%" PRIu32 " age_ms=%" PRIu32 " mv=%" PRIu32 "\n",
+                     valid, bms_wire_get_u32(reply.payload + 8),
+                     bms_wire_get_u32(reply.payload + 12), bms_wire_get_u32(reply.payload + 16));
+        uint64_t elapsed_ms = now_ms(&io) - start_ms;
+        if (i + 1u < count && elapsed_ms < SNAPSHOT_PERIOD_MS) {
+            pause_ms(&io, (uint32_t)(SNAPSHOT_PERIOD_MS - elapsed_ms));
+        }
+    }
+    request.type = BMS_MSG_STATUS;
+    ++request.request_seq;
+    if (exchange(&io, &request, &reply) != 0) { goto cleanup; }
+    (void)printf("status rx_total=%" PRIu32 " decode_errors=%" PRIu32
+                 " request_errors=%" PRIu32 " responses_encoded=%" PRIu32 "\n",
+                 bms_wire_get_u32(reply.payload), bms_wire_get_u32(reply.payload + 4),
+                 bms_wire_get_u32(reply.payload + 8), bms_wire_get_u32(reply.payload + 12));
     result = 0;
 cleanup:
+    (void)printf("summary snapshots=%" PRIu32 "/%" PRIu32 " valid=%" PRIu32 " result=%s\n",
+                 completed, count, valid_samples, result == 0 ? "ok" : "failed");
 #ifndef _WIN32
     if (io.lines_fd >= 0) { (void)close(io.lines_fd); }
     if (io.spi_fd >= 0) { (void)close(io.spi_fd); }

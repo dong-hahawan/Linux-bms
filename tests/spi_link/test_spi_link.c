@@ -15,6 +15,8 @@ ADC_HandleTypeDef hadc1;
 static uint8_t *armed_rx, *armed_tx;
 static int cs_low, req, resp, arm_failure, invalid_arm;
 static int irq_enabled, pending_error, inject_error;
+static int hold_txe;
+static uint32_t spi_arms;
 static uint32_t ticks, adc_calls, uart_calls;
 static char uart_line[192];
 
@@ -24,7 +26,7 @@ void HAL_NVIC_EnableIRQ(int irq)
 {
     (void)irq; irq_enabled=1;
     if(pending_error) {pending_error=0; HAL_SPI_ErrorCallback(&hspi2);}
-    if(armed_tx!=NULL && hspi2.TxXferCount==128u) {
+    if(!hold_txe && armed_tx!=NULL && hspi2.TxXferCount==128u) {
         if(req || resp) {invalid_arm=1;}
         hspi2.TxXferCount=127u; /* 模拟 TXE 在 READY 前预装首字节。 */
     }
@@ -33,6 +35,7 @@ void HAL_NVIC_ClearPendingIRQ(int irq) { (void)irq; pending_error=0; }
 void MX_SPI2_Init(void) { hspi2.State=1u; HAL_NVIC_EnableIRQ(SPI2_IRQn); }
 HAL_StatusTypeDef HAL_SPI_TransmitReceive_IT(SPI_HandleTypeDef *h,uint8_t *tx,uint8_t *rx,uint16_t size)
 {
+    ++spi_arms;
     if(req || resp || size!=128u) { invalid_arm=1; }
     if(arm_failure) { return HAL_ERROR; }
     armed_tx=tx; armed_rx=rx; h->RxXferCount=size; h->TxXferCount=size;
@@ -67,6 +70,7 @@ static void reset_test(void)
 {
     (void)memset(&hspi2,0,sizeof hspi2); cs_low=0; req=0; resp=0;
     arm_failure=0; invalid_arm=0; irq_enabled=0; pending_error=0; inject_error=0;
+    hold_txe=0; spi_arms=0u;
     ticks=0u; adc_calls=0u; uart_calls=0u;
     bms_spi_link_init();
 }
@@ -167,6 +171,129 @@ static int test_bad_frames(void)
     return 0;
 }
 
+/** test_unclocked_request - 验证首字节预装超时与零字节片选的恢复。
+ * 无参数。返回 0 通过、1 失败。TXE 和 NSS 由假 HAL 驱动，时间为测试 tick。
+ * 用法：从 main 运行，观察 READY 和重新装载次数。
+ */
+static int test_unclocked_request(void)
+{
+    bms_measurement_t measurement;
+    fixture(&measurement);
+    reset_test();
+    hold_txe = 1;
+    advance(&measurement, 0u);
+    advance(&measurement, 499u);
+    CHECK(spi_arms == 1u && req == 0 && resp == 0);
+    advance(&measurement, 500u);
+    CHECK(spi_arms == 2u && req == 0 && resp == 0);
+    hold_txe = 0;
+    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    advance(&measurement, 501u);
+    CHECK(req == 1 && resp == 0);
+
+    /* 主机拉低再释放片选，中间没有给 SCK。MCU 已在一次 poll 中看到低电平。 */
+    cs_low = 1;
+    advance(&measurement, 502u);
+    CHECK(req == 0 && resp == 0);
+    cs_low = 0;
+    advance(&measurement, 503u);
+    advance(&measurement, 504u);
+    CHECK(spi_arms == 3u && req == 1 && resp == 0);
+    return 0;
+}
+
+/** model_request - 模拟一次请求片选并停在已装载、未读取的应答阶段。
+ * @measurement: 当前只读采样状态。@request: 待编码请求。@now: 模型内毫秒数。
+ * 返回 0 已观察到 RESP_READY、1 检查失败。要求入口 REQ_READY，调用者决定是否读回。
+ * 用法：构造 HELLO 或 SNAPSHOT 后调用，随后可读取 armed_tx 或推进超时。
+ */
+static int model_request(const bms_measurement_t *measurement, const bms_frame_t *request, uint32_t now)
+{
+    uint8_t wire[BMS_FRAME_SIZE];
+    CHECK(req == 1 && resp == 0);
+    CHECK(bms_protocol_encode(request, wire, sizeof wire) == BMS_PROTO_OK);
+    cs_low = 1;
+    advance(measurement, now);
+    clock_bytes(wire, BMS_FRAME_SIZE);
+    cs_low = 0;
+    advance(measurement, now);
+    CHECK(req == 0 && resp == 1);
+    return 0;
+}
+
+/** model_read - 模拟另一次片选读取应答并检查完整帧。
+ * @measurement: 当前采样状态。@request: 用来核对编号与会话的原请求。
+ * @reply: 解码输出。@now: 模型毫秒数。返回 0 正常、1 失败。
+ * 用法：model_request 成功后调用，模拟主机用 128 个零字节提供读响应时钟。
+ */
+static int model_read(const bms_measurement_t *measurement, const bms_frame_t *request,
+                      bms_frame_t *reply, uint32_t now)
+{
+    const uint8_t dummy[BMS_FRAME_SIZE] = {0};
+    CHECK(req == 0 && resp == 1);
+    CHECK(bms_protocol_decode(armed_tx, BMS_FRAME_SIZE, reply) == BMS_PROTO_OK);
+    CHECK(bms_protocol_match_response(request, reply) == BMS_PROTO_OK && reply->status == 0u);
+    cs_low = 1;
+    clock_bytes(dummy, BMS_FRAME_SIZE);
+    cs_low = 0;
+    advance(measurement, now);
+    CHECK(req == 1 && resp == 0);
+    return 0;
+}
+
+/** test_burst_after_abandon - HELLO 后放弃一个响应，再用同一会话完成 100 个请求。
+ * 无参数。返回 0 通过、1 失败。检查期限边界、有效样本和会话/计数连续性。
+ * 用法：PC 假 HAL 回归，不连接实际 SPI 外设。
+ */
+static int test_burst_after_abandon(void)
+{
+    bms_measurement_t measurement;
+    bms_frame_t request = {0}, reply;
+    fixture(&measurement);
+    reset_test();
+    advance(&measurement, 0u);
+    request.type = BMS_MSG_HELLO;
+    request.request_seq = 1u;
+    request.session_id = 123u;
+    CHECK(model_request(&measurement, &request, 1u) == 0);
+    CHECK(model_read(&measurement, &request, &reply, 2u) == 0);
+
+    request.type = BMS_MSG_SNAPSHOT;
+    ++request.request_seq;
+    CHECK(model_request(&measurement, &request, 3u) == 0);
+    advance(&measurement, 502u);
+    CHECK(req == 0 && resp == 1);
+    advance(&measurement, 503u);
+    advance(&measurement, 504u);
+    CHECK(req == 1 && resp == 0);
+
+    measurement.latest.result = BMS_MEASURE_OK;
+    measurement.latest.source = BMS_SOURCE_ADC1_PA0;
+    measurement.latest.valid_bits = BMS_VALID_VOLTAGE;
+    measurement.latest.millivolts = 1650u;
+    measurement.latest.raw = 2048u;
+    measurement.latest.reference_mv = 3300u;
+    for (uint32_t i = 0u; i < 100u; ++i) {
+        uint32_t now = 505u + 200u * i;
+        ++request.request_seq;
+        measurement.latest.sample_seq = i + 1u;
+        measurement.latest.sampled_ms = now;
+        CHECK(model_request(&measurement, &request, now) == 0);
+        CHECK(model_read(&measurement, &request, &reply, now + 1u) == 0);
+        CHECK(bms_wire_get_u32(reply.payload + 4) == BMS_VALID_VOLTAGE);
+        CHECK(bms_wire_get_u32(reply.payload + 8) == i + 1u);
+        CHECK(bms_wire_get_u32(reply.payload + 16) == 1650u);
+    }
+    request.type = BMS_MSG_STATUS;
+    ++request.request_seq;
+    CHECK(model_request(&measurement, &request, 20505u) == 0);
+    CHECK(model_read(&measurement, &request, &reply, 20506u) == 0);
+    /* HELLO + 放弃的一次 + 100 快照 + STATUS。已编码也包含放弃的响应。 */
+    CHECK(bms_wire_get_u32(reply.payload) == 103u);
+    CHECK(bms_wire_get_u32(reply.payload + 12) == 103u);
+    return 0;
+}
+
 /** test_runtime - 通过真实运行入口验证启动、采样及单条周期报告，无独立心跳。
  * 无参数；返回 0/1；UART/ADC 为可记录的假外设，不证明硬件正确。
  */
@@ -180,10 +307,13 @@ static int test_runtime(void)
     return 0;
 }
 
-/** 测试入口：无参数；四组成功返回 0，否则 1。只运行 PC 软件模型。 */
+/** 测试入口，无参数。六组成功返回 0，否则 1。只运行 PC 软件模型。 */
 int main(void)
 {
-    if(test_roundtrip() || test_recovery() || test_bad_frames() || test_runtime()) {return 1;}
-    (void)puts("SPI link/runtime: all 4 groups passed (fake HAL, not hardware).");
+    if (test_roundtrip() || test_recovery() || test_bad_frames() || test_unclocked_request() ||
+        test_burst_after_abandon() || test_runtime()) {
+        return 1;
+    }
+    (void)puts("SPI link/runtime: all 6 groups passed (fake HAL, 100 snapshots after abandonment).");
     return 0;
 }

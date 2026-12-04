@@ -6,12 +6,13 @@
 #include <string.h>
 
 typedef enum { LINK_RECOVER, LINK_REQUEST, LINK_RESPONSE } link_state_t;
+enum { SPI_STAGE_TIMEOUT_MS = 500 };
 static link_state_t state;
 static bms_service_t service;
 static uint8_t rx[128], tx[128], dummy[128];
 static volatile uint8_t completed, failed;
 static uint32_t started_ms;
-static uint8_t request_started;
+static uint8_t request_started, ready_published;
 
 /** ready - 一次更新两个握手输出。
  * @request/@response: 0 为低，非零为高；不能同时为高。返回：无。
@@ -62,6 +63,7 @@ static void arm(link_state_t next, uint32_t now_ms)
     reset_spi();
     state = LINK_RECOVER;
     request_started = 0u;
+    ready_published = 0u;
     started_ms = now_ms;
     /* 先装载，不立即发布 READY；启用 IRQ 后由 TXE 预装第一字节。 */
     HAL_NVIC_DisableIRQ(SPI2_IRQn);
@@ -76,6 +78,7 @@ void bms_spi_link_init(void)
     ready(0, 0);
     state = LINK_RECOVER;
     completed = 0u; failed = 0u; request_started = 0u;
+    ready_published = 0u;
     (void)bms_service_init(&service);
     /* memset 将 dummy 填零；请求阶段 MISO 无业务数据，但仍全双工接收 MOSI。 */
     (void)memset(dummy, 0, sizeof dummy);
@@ -94,8 +97,10 @@ int bms_spi_link_poll(const bms_measurement_t *measurement, uint32_t now_ms)
         started_ms = now_ms;
         ready(0, 0);
     }
-    if (failed || ((state == LINK_RESPONSE || request_started) &&
-                   (uint32_t)(now_ms - started_ms) >= 500u)) {
+    /* 仅已发布 READY 且尚未开始的请求阶段可以无限空闲。
+     * 首字节迟迟未预装时也要重装，避免主机一直等不到 REQ_READY。 */
+    if (failed || ((state == LINK_RESPONSE || request_started || !ready_published) &&
+                   (uint32_t)(now_ms - started_ms) >= SPI_STAGE_TIMEOUT_MS)) {
         ready(0, 0);
         state = LINK_RECOVER;
         return 0;
@@ -113,8 +118,10 @@ int bms_spi_link_poll(const bms_measurement_t *measurement, uint32_t now_ms)
         }
         return 0;
     }
-    if (hspi2.RxXferCount != 128u && !selected()) {
-        ready(0, 0); state = LINK_RECOVER; /* NSS 已高但未收到完整帧：丢弃短帧。 */
+    if ((request_started || hspi2.RxXferCount != 128u) && !selected()) {
+        /* 已看到片选开始却没有完成事件，释放后丢弃。包括只拉片选而没给时钟。 */
+        ready(0, 0);
+        state = LINK_RECOVER;
         return 0;
     }
     /* TxXferCount 已递减表示 TXE IRQ 预装了首字节，主机立即给时钟也有数据可读。
@@ -123,7 +130,10 @@ int bms_spi_link_poll(const bms_measurement_t *measurement, uint32_t now_ms)
         int idle;
         HAL_NVIC_DisableIRQ(SPI2_IRQn);
         idle = !failed && !completed && !selected() && hspi2.RxXferCount == 128u;
-        if (idle) { ready(state == LINK_REQUEST, state == LINK_RESPONSE); }
+        if (idle && !ready_published) {
+            ready(state == LINK_REQUEST, state == LINK_RESPONSE);
+            ready_published = 1u;
+        }
         HAL_NVIC_EnableIRQ(SPI2_IRQn);
         return idle && state == LINK_REQUEST;
     }
